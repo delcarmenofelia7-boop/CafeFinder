@@ -1,0 +1,1798 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cafe Finder · Panabo</title>
+  
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+  
+  <!-- Leaflet CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+   
+    <!-- Shared Design System (Phase 2) -->
+  <link rel="stylesheet" href="styles.css">
+  
+  <style>
+    /* ==========================================================
+       0. DESIGN TOKENS (PREMIUM SAAS)
+       ========================================================== */
+    :root {
+      --espresso: #392823;
+      --coffee:   #684536;
+      --caramel:  #C87942;
+      --caramel-hover: #B3682F;
+      --caramel-soft: rgba(200, 121, 66, 0.10);
+      --caramel-glow: rgba(200, 121, 66, 0.25);
+      
+      --cream:    #F7F5F1;
+      --surface:  #FFFFFF;
+      --muted:    #88817B;
+      --success:  #269B65;
+      --danger:   #D94A3A;
+      --border:   #E7E1DB;
+      --beige:    #EDE5DC;
+
+      --r-sm: 8px;
+      --r-md: 12px;
+      --r-lg: 16px;
+      --r-xl: 24px;
+      
+      --sh-sm: 0 2px 8px rgba(57, 40, 35, 0.06);
+      --sh-md: 0 8px 24px rgba(57, 40, 35, 0.08);
+      --sh-lg: 0 20px 48px rgba(57, 40, 35, 0.12);
+      
+      --sidebar-w: 400px;
+      --font-sans: 'Poppins', 'Inter', system-ui, sans-serif;
+      --font-body: 'Inter', 'Poppins', system-ui, sans-serif;
+    }
+/* ---- Distance information card (dark, self-contained) ---- */
+.dist-card { background: #0b0b0d; border: 1px solid #2b2b30; border-radius: 16px; padding: 18px 18px 14px; margin: 16px 0 8px; color: #f4f4f5; font-family: var(--font-body); }
+.dist-card h3 { font-family: var(--font-sans); font-size: 15.5px; font-weight: 600; line-height: 1.3; margin: 0 0 4px; color: #fff; overflow-wrap: anywhere; }
+.dc-row { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; align-items: center; column-gap: 14px; padding: 14px 0; }
+.dc-row + .dc-row { border-top: 1px solid #222226; }
+.dc-ic { display: grid; place-items: center; }
+.dc-ic svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.dc-ic.pin { color: #f28c28; } .dc-ic.walk { color: #2ecc71; } .dc-ic.car { color: #ececee; }
+.dc-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.dc-txt b { font-size: 13.5px; font-weight: 600; color: #fff; }
+.dc-txt span { font-size: 12px; color: #a1a1aa; }
+.dc-val { font-size: 13.5px; font-weight: 700; color: #fff; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.dc-na { font-weight: 500; color: #8b8b94; font-size: 12.5px; }
+.dc-skel { display: inline-block; width: 82px; height: 14px; border-radius: 6px; vertical-align: middle;
+  background: linear-gradient(90deg, #1b1b1f 25%, #2b2b31 50%, #1b1b1f 75%); background-size: 200% 100%; animation: dcShimmer 1.2s linear infinite; }
+@keyframes dcShimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+.dc-foot { margin-top: 2px; font-size: 11.5px; line-height: 1.5; color: #9a9aa2; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.dc-foot.warn { color: #e6b07a; }
+.dc-btn { background: transparent; border: 1px solid #f28c28; color: #f28c28; border-radius: 8px; padding: 4px 10px; font-size: 11.5px; font-weight: 600; transition: 0.2s; }
+.dc-btn:hover { background: #f28c28; color: #0b0b0d; }
+@media (max-width: 380px) {
+  .dist-card { padding: 16px 14px 12px; }
+  .dc-row { column-gap: 10px; }
+  .dc-val { white-space: normal; max-width: 112px; }
+}
+@media (prefers-reduced-motion: reduce) { .dc-skel { animation: none; } }
+    /* ==========================================================
+       1. RESET & BASE
+       ========================================================== */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; }
+    body {
+      font-family: var(--font-body);
+      background: var(--cream);
+      color: var(--espresso);
+      overflow: hidden;
+      display: flex;
+      -webkit-font-smoothing: antialiased;
+    }
+    h1, h2, h3, h4 { font-family: var(--font-sans); letter-spacing: -0.01em; }
+    button { font-family: inherit; cursor: pointer; }
+    input, select, textarea { font-family: inherit; }
+    img { display: block; max-width: 100%; }
+    ::-webkit-scrollbar { width: 8px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #d9d1c7; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #c7bdb1; }
+
+    /* ==========================================================
+       2. AUTH SCREEN
+       ========================================================== */
+    #authScreen {
+      position: fixed; inset: 0; z-index: 9999;
+      display: flex; background: var(--cream);
+      transition: opacity 0.4s ease;
+    }
+    .auth-left {
+      width: 55%; position: relative;
+      background: url('https://images.unsplash.com/photo-1554118811-1e0d58224f24?q=80&w=2000&auto=format&fit=crop') center/cover;
+      display: flex; flex-direction: column; justify-content: flex-end;
+      padding: 64px;
+    }
+    .auth-left::before {
+      content: ''; position: absolute; inset: 0;
+      background: linear-gradient(180deg, rgba(57,40,35,0.3) 0%, rgba(57,40,35,0.95) 100%);
+    }
+    .auth-left-content { position: relative; z-index: 1; color: #fff; max-width: 500px; }
+    .brand-logo { display: flex; align-items: center; gap: 12px; margin-bottom: 48px; }
+    .brand-logo-icon {
+      width: 48px; height: 48px; border-radius: var(--r-md);
+      background: var(--caramel); display: grid; place-items: center;
+      box-shadow: 0 8px 20px rgba(200,121,66,0.35);
+    }
+    .brand-logo-icon svg { width: 26px; height: 26px; fill: #fff; }
+    .brand-logo span { font-family: var(--font-sans); font-size: 24px; font-weight: 700; }
+    
+    .auth-headline { font-size: 44px; line-height: 1.1; font-weight: 700; margin-bottom: 18px; }
+    .auth-desc { font-size: 16px; line-height: 1.6; color: rgba(255,255,255,0.85); margin-bottom: 32px; }
+    
+    .feature-list { display: flex; flex-direction: column; gap: 14px; margin-bottom: 40px; }
+    .feature-item { display: flex; align-items: center; gap: 12px; font-size: 15px; font-weight: 500; }
+    .feature-item svg { width: 20px; height: 20px; fill: var(--caramel); }
+
+    .auth-right {
+      width: 45%; padding: 48px;
+      display: flex; align-items: center; justify-content: center;
+      background: var(--cream);
+    }
+    .auth-card {
+      width: 100%; max-width: 440px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r-xl);
+      padding: 40px;
+      box-shadow: var(--sh-lg);
+      animation: fadeUp 0.5s ease forwards;
+    }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+    .auth-card-header { text-align: center; margin-bottom: 28px; }
+    .auth-card-icon {
+      width: 56px; height: 56px; border-radius: var(--r-md);
+      background: var(--caramel-soft); color: var(--caramel);
+      display: grid; place-items: center; margin: 0 auto 16px;
+    }
+    .auth-card-icon svg { width: 28px; height: 28px; fill: var(--caramel); }
+    .auth-card-header h2 { font-size: 22px; font-weight: 700; margin-bottom: 6px; }
+    .auth-card-header p { font-size: 13px; color: var(--muted); }
+
+    .input-group { margin-bottom: 18px; }
+    .input-group label { display: block; font-size: 12px; font-weight: 600; color: var(--coffee); margin-bottom: 7px; }
+    .input-wrapper { position: relative; display: flex; align-items: center; }
+    .input-wrapper svg.input-icon {
+      position: absolute; left: 14px; width: 18px; height: 18px;
+      fill: var(--muted); pointer-events: none;
+    }
+    .input-wrapper input {
+      width: 100%; padding: 13px 14px 13px 44px;
+      border: 1.5px solid var(--border); border-radius: var(--r-sm);
+      font-size: 14px; background: var(--cream); transition: 0.2s;
+    }
+    .input-wrapper input:focus { outline: none; border-color: var(--caramel); background: var(--surface); box-shadow: 0 0 0 4px var(--caramel-soft); }
+    
+    .toggle-password {
+      position: absolute; right: 10px; width: 32px; height: 32px;
+      border: none; background: transparent; display: grid; place-items: center; border-radius: var(--r-sm);
+    }
+    .toggle-password:hover { background: var(--caramel-soft); }
+    .toggle-password svg { width: 18px; height: 18px; fill: var(--muted); }
+
+    .form-options { display: flex; justify-content: space-between; align-items: center; margin-bottom: 22px; }
+    .checkbox-label { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--coffee); cursor: pointer; }
+    .checkbox-label input { width: 16px; height: 16px; accent-color: var(--caramel); cursor: pointer; }
+    .forgot-link { font-size: 13px; color: var(--caramel); font-weight: 600; text-decoration: none; }
+
+    .btn-auth {
+      width: 100%; padding: 14px; background: var(--espresso); color: #fff;
+      border: none; border-radius: var(--r-sm); font-size: 14px; font-weight: 600;
+      transition: 0.2s; display: flex; align-items: center; justify-content: center; gap: 8px;
+    }
+    .btn-auth:hover { background: #2a1d19; transform: translateY(-1px); box-shadow: 0 8px 20px rgba(57,40,35,0.25); }
+    .btn-auth:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+
+    .auth-toggle-text { text-align: center; font-size: 13px; color: var(--muted); margin-top: 22px; }
+    .auth-toggle-text a { color: var(--caramel); font-weight: 600; text-decoration: none; cursor: pointer; }
+    .error-text { display: none; font-size: 12px; color: var(--danger); margin-top: 6px; font-weight: 500; }
+    .auth-error-banner {
+      display: none; text-align: center; background: rgba(217,74,58,0.08);
+      border: 1px solid rgba(217,74,58,0.18); color: var(--danger);
+      padding: 10px; border-radius: var(--r-sm); font-size: 13px; font-weight: 500; margin-bottom: 18px;
+    }
+
+    /* ==========================================================
+       3. APP SIDEBAR
+       ========================================================== */
+    #sidebar {
+      width: var(--sidebar-w); height: 100%;
+      background: var(--surface); border-right: 1px solid var(--border);
+      display: flex; flex-direction: column; z-index: 1000;
+    }
+
+    .brand-header { display: flex; align-items: center; justify-content: space-between; padding: 20px 22px; border-bottom: 1px solid var(--border); }
+    .brand-left { display: flex; align-items: center; gap: 12px; }
+    .brand-icon {
+      width: 40px; height: 40px; border-radius: var(--r-md);
+      background: var(--caramel); display: grid; place-items: center;
+      box-shadow: 0 6px 14px rgba(200,121,66,0.28);
+    }
+    .brand-icon svg { width: 22px; height: 22px; fill: #fff; }
+    .brand-text h1 { font-size: 17px; font-weight: 700; line-height: 1.1; }
+    .brand-text p { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+
+    .header-actions { display: flex; gap: 6px; }
+    .btn-add-icon, .btn-logout {
+      width: 34px; height: 34px; border-radius: var(--r-sm);
+      border: 1px solid var(--border); background: var(--surface);
+      display: grid; place-items: center; transition: 0.2s;
+    }
+    .btn-add-icon:hover { background: var(--caramel-soft); border-color: var(--caramel-glow); }
+    .btn-logout:hover { background: rgba(217,74,58,0.08); border-color: rgba(217,74,58,0.25); }
+    .btn-add-icon svg { width: 18px; height: 18px; fill: var(--espresso); }
+    .btn-logout svg { width: 17px; height: 17px; fill: var(--danger); }
+
+    .search-section { padding: 18px 22px 14px; border-bottom: 1px solid var(--border); }
+    .search-box { position: relative; display: flex; align-items: center; }
+    .search-box svg { position: absolute; left: 13px; width: 18px; height: 18px; fill: var(--muted); }
+    .search-box input {
+      width: 100%; padding: 11px 14px 11px 42px;
+      border: 1px solid var(--border); border-radius: var(--r-sm);
+      font-size: 13.5px; background: var(--cream); transition: 0.2s;
+    }
+    .search-box input:focus { outline: none; border-color: var(--caramel); background: var(--surface); box-shadow: 0 0 0 3px var(--caramel-soft); }
+
+    .filter-chips { display: flex; gap: 6px; margin-top: 12px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+    .filter-chips::-webkit-scrollbar { display: none; }
+    .chip {
+      padding: 7px 14px; border-radius: 999px; border: 1px solid var(--border);
+      background: var(--surface); font-size: 12px; font-weight: 500; color: var(--coffee);
+      white-space: nowrap; transition: 0.2s;
+    }
+    .chip:hover:not(.active) { background: var(--cream); border-color: #d9d1c7; }
+    .chip.active { background: var(--espresso); color: #fff; border-color: var(--espresso); box-shadow: 0 2px 6px rgba(57,40,35,0.18); }
+
+    .sort-select {
+      width: 100%; margin-top: 12px; padding: 9px 12px; padding-right: 32px;
+      border: 1px solid var(--border); border-radius: var(--r-sm);
+      background: var(--surface) url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='%2388817B'><path d='M7 10l5 5 5-5z'/></svg>") no-repeat right 10px center;
+      font-size: 12.5px; font-weight: 500; color: var(--coffee); appearance: none; cursor: pointer;
+    }
+    .sort-select:focus { outline: none; border-color: var(--caramel); box-shadow: 0 0 0 3px var(--caramel-soft); }
+
+    .tracking-section { padding: 12px 22px; border-bottom: 1px solid var(--border); }
+    .btn-track {
+      width: 100%; padding: 11px 14px; border: none; border-radius: var(--r-sm);
+      font-size: 12.5px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px; transition: 0.2s;
+    }
+    .btn-track svg { width: 16px; height: 16px; fill: currentColor; }
+    .btn-track.enable { background: var(--espresso); color: #fff; box-shadow: 0 4px 12px rgba(57,40,35,0.2); }
+    .btn-track.enable:hover { background: #2a1d19; transform: translateY(-1px); }
+    .btn-track.stop { background: rgba(217,74,58,0.08); color: var(--danger); border: 1px solid rgba(217,74,58,0.18); }
+    .btn-track.stop:hover { background: rgba(217,74,58,0.14); }
+
+    .listings-container { flex: 1; overflow-y: auto; padding: 16px 22px 24px; background: var(--cream); }
+    .list-header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 12px; }
+    .list-header h2 { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+    .list-header span { font-size: 12px; color: var(--muted); font-weight: 500; }
+
+    /* Premium Cafe Cards */
+    .cafe-card {
+      position: relative; background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--r-md); padding: 16px; margin-bottom: 12px; cursor: pointer;
+      transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
+    }
+    .cafe-card::before {
+      content: ''; position: absolute; left: 0; top: 16px; bottom: 16px;
+      width: 3px; border-radius: 3px; background: transparent; transition: background 0.2s;
+    }
+    .cafe-card:hover { transform: translateY(-2px); box-shadow: var(--sh-md); border-color: #ddd5cb; }
+    .cafe-card.selected { border-color: var(--caramel); box-shadow: 0 6px 20px var(--caramel-glow); }
+    .cafe-card.selected::before { background: var(--caramel); }
+
+    .card-top { display: flex; gap: 12px; margin-bottom: 12px; position: relative; }
+    .card-img { width: 76px; height: 76px; border-radius: var(--r-sm); object-fit: cover; background: var(--beige); }
+    
+    .fav-btn {
+      position: absolute; top: -4px; right: -4px; width: 28px; height: 28px;
+      background: var(--surface); border: 1px solid var(--border); border-radius: 50%;
+      display: grid; place-items: center; color: var(--muted); transition: 0.2s;
+    }
+    .fav-btn:hover { color: var(--danger); border-color: rgba(217,74,58,0.3); }
+    .fav-btn.active { color: var(--danger); }
+    .fav-btn.active svg { fill: var(--danger); }
+
+    .card-info { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 4px; }
+    .card-title { font-size: 14.5px; font-weight: 600; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .card-rating { font-size: 12px; color: var(--caramel); font-weight: 600; display: flex; align-items: center; gap: 4px; }
+    .card-rating span { color: var(--muted); font-weight: 400; }
+    
+    .card-badges { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 2px; }
+    .badge { font-size: 9.5px; font-weight: 700; padding: 3px 8px; border-radius: var(--r-sm); letter-spacing: 0.04em; text-transform: uppercase; }
+    .badge.open { background: rgba(38,155,101,0.10); color: var(--success); }
+    .badge.closed { background: rgba(217,74,58,0.10); color: var(--danger); }
+    .badge.feature { background: var(--cream); color: var(--coffee); border: 1px solid var(--border); }
+    .badge.study { background: rgba(200,121,66,0.1); color: var(--caramel); border: 1px solid rgba(200,121,66,0.2); }
+
+    .card-desc { font-size: 12px; color: var(--muted); line-height: 1.5; margin-bottom: 12px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .card-bottom { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .card-dist { font-size: 11.5px; font-weight: 600; color: var(--coffee); }
+    .btn-nav-flat {
+      padding: 7px 12px; border-radius: var(--r-sm); border: 1px solid var(--border);
+      background: var(--surface); font-size: 11.5px; font-weight: 600; color: var(--espresso);
+      display: inline-flex; align-items: center; gap: 6px; transition: 0.2s;
+    }
+    .btn-nav-flat:hover { background: var(--caramel); border-color: var(--caramel); color: #fff; }
+
+    .empty-state { text-align: center; padding: 40px 20px; color: var(--muted); font-size: 13px; }
+
+    /* ==========================================================
+       4. MAP & DETAILS PANEL
+       ========================================================== */
+    #map { flex: 1; height: 100%; z-index: 1; background: var(--cream); }
+    .floating-controls { position: absolute; top: 16px; right: 16px; display: flex; flex-direction: column; gap: 8px; z-index: 1000; }
+    .map-btn { width: 40px; height: 40px; border-radius: var(--r-sm); border: 1px solid var(--border); background: rgba(255,255,255,0.94); backdrop-filter: blur(8px); display: grid; place-items: center; box-shadow: var(--sh-sm); transition: 0.2s; }
+    .map-btn:hover { background: #fff; box-shadow: var(--sh-md); transform: translateY(-1px); }
+    .map-btn svg { width: 18px; height: 18px; fill: var(--espresso); }
+
+    .locate-btn { position: absolute; bottom: 22px; right: 16px; width: 48px; height: 48px; border-radius: 50%; border: 1px solid var(--border); background: rgba(255,255,255,0.96); backdrop-filter: blur(8px); display: grid; place-items: center; box-shadow: var(--sh-md); z-index: 1000; transition: 0.2s; }
+    .locate-btn:hover { transform: translateY(-2px); box-shadow: var(--sh-lg); }
+    .locate-btn svg { width: 20px; height: 20px; fill: var(--espresso); }
+
+    .custom-marker { width: 34px; height: 34px; background: var(--espresso); border: 2px solid #fff; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); display: grid; place-items: center; box-shadow: 0 4px 10px rgba(57,40,35,0.28); transition: 0.2s; }
+    .custom-marker svg { width: 16px; height: 16px; fill: #fff; transform: rotate(45deg); }
+    .custom-marker.active { background: var(--caramel); transform: rotate(-45deg) scale(1.15); box-shadow: 0 8px 18px var(--caramel-glow); }
+    
+    .user-marker { width: 18px; height: 18px; border-radius: 50%; background: #2980b9; border: 3px solid #fff; box-shadow: 0 0 0 4px rgba(41,128,185,0.3); animation: pulse 2s infinite; }
+    @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(41,128,185,0.4); } 70% { box-shadow: 0 0 0 10px rgba(41,128,185,0); } 100% { box-shadow: 0 0 0 0 rgba(41,128,185,0); } }
+
+    .leaflet-popup-content-wrapper { padding: 0; border-radius: var(--r-md); overflow: hidden; box-shadow: var(--sh-lg); }
+    .leaflet-popup-content { margin: 0 !important; width: 260px !important; }
+    .popup-img { width: 100%; height: 110px; object-fit: cover; }
+    .popup-body { padding: 14px; }
+    .popup-title { font-size: 15px; font-weight: 700; margin-bottom: 4px; }
+    .popup-about { font-size: 12px; color: var(--muted); margin: 8px 0 12px; line-height: 1.5; }
+    .popup-btn { width: 100%; padding: 10px; border-radius: var(--r-sm); background: var(--caramel); color: #fff; border: none; font-size: 12.5px; font-weight: 600; transition: 0.2s; }
+    .popup-btn:hover { background: var(--caramel-hover); }
+
+    #detailPanel {
+      position: fixed; top: 0; bottom: 0; left: var(--sidebar-w); width: 400px; max-width: 100%;
+      background: var(--surface); border-right: 1px solid var(--border); box-shadow: var(--sh-md);
+      z-index: 1500; overflow-y: auto; transform: translateX(-16px); opacity: 0; pointer-events: none; transition: 0.3s;
+    }
+    #detailPanel.open { transform: none; opacity: 1; pointer-events: auto; }
+    
+    .dp-cover { position: relative; height: 210px; background: var(--beige); }
+    .dp-cover img { width: 100%; height: 100%; object-fit: cover; }
+    .dp-close { position: absolute; top: 12px; left: 12px; width: 36px; height: 36px; border-radius: 50%; border: none; background: rgba(255,255,255,0.94); backdrop-filter: blur(8px); box-shadow: var(--sh-md); font-size: 20px; color: var(--espresso); display: grid; place-items: center; transition: 0.2s; }
+    .dp-close:hover { background: #fff; transform: scale(1.05); }
+
+    .dp-body { padding: 20px 22px 8px; }
+    .dp-title { font-size: 21px; font-weight: 700; line-height: 1.2; }
+    .dp-rate { display: flex; align-items: center; gap: 8px; margin: 8px 0 4px; font-size: 13px; color: var(--muted); }
+    .stars { color: var(--caramel); letter-spacing: 1px; }
+    .dp-meta { font-size: 12.5px; color: var(--coffee); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    
+    .workspace-score { background: var(--cream); border: 1px solid var(--border); border-radius: var(--r-sm); padding: 12px; margin: 16px 0; display: flex; align-items: center; justify-content: space-between; }
+    .workspace-score b { font-size: 18px; color: var(--caramel); }
+    
+    .dp-actions { display: flex; gap: 8px; margin: 16px 0; flex-wrap: wrap; }
+    .dp-actions button, .dp-actions a { flex: 1; min-width: 90px; padding: 10px 8px; border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--surface); font-size: 12px; font-weight: 600; color: var(--espresso); text-align: center; text-decoration: none; transition: 0.2s; }
+    .dp-actions button:hover, .dp-actions a:hover { background: var(--cream); }
+    .dp-actions .primary { background: var(--caramel); border-color: var(--caramel); color: #fff; box-shadow: 0 4px 10px var(--caramel-glow); }
+    .dp-actions .primary:hover { background: var(--caramel-hover); }
+
+    .dp-row { display: flex; gap: 12px; font-size: 13px; padding: 11px 0; border-top: 1px solid var(--border); line-height: 1.5; }
+    .dp-row b { min-width: 100px; color: var(--coffee); font-weight: 600; }
+    .dp-row small { color: var(--muted); }
+
+    .dp-h { display: flex; justify-content: space-between; align-items: center; font-size: 15px; font-weight: 700; margin: 14px 0 10px; }
+    .dp-h select { width: auto; margin: 0; }
+    
+    .rv-sum { display: flex; gap: 18px; align-items: center; margin-bottom: 10px; }
+    .rv-big { font-size: 40px; font-weight: 700; line-height: 1; color: var(--espresso); }
+    .rv-bars { flex: 1; }
+    .rv-bar { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--muted); margin: 3px 0; }
+    .rv-bar i { flex: 1; height: 6px; background: var(--beige); border-radius: 999px; overflow: hidden; }
+    .rv-bar i span { display: block; height: 100%; background: var(--caramel); }
+
+    .rv-item { padding: 14px 0; border-top: 1px solid var(--border); }
+    .rv-head { display: flex; gap: 10px; align-items: center; margin-bottom: 6px; font-size: 13px; }
+    .rv-head small { color: var(--muted); display: block; font-size: 11.5px; }
+    .avatar { width: 34px; height: 34px; border-radius: 50%; background: var(--coffee); color: #fff; display: grid; place-items: center; font-weight: 600; font-size: 13px; }
+    .rv-text { font-size: 13px; line-height: 1.55; white-space: pre-wrap; }
+
+    .rv-form { background: var(--cream); border: 1px solid var(--border); border-radius: var(--r-md); padding: 14px; margin: 14px 0 32px; font-size: 13px; }
+    .star-pick { margin: 6px 0 4px; }
+    .star-pick button { background: none; border: none; font-size: 26px; color: var(--border); padding: 0 2px; transition: 0.2s; }
+    .star-pick button:hover { transform: scale(1.12); }
+    .star-pick button.on { color: var(--caramel); }
+    .rv-form textarea { width: 100%; min-height: 84px; margin-top: 8px; padding: 10px 12px; border: 1.5px solid var(--border); border-radius: var(--r-sm); font-size: 13px; background: var(--surface); resize: vertical; }
+    .rv-form textarea:focus { outline: none; border-color: var(--caramel); box-shadow: 0 0 0 3px var(--caramel-soft); }
+    .dp-empty { text-align: center; color: var(--muted); font-size: 13px; padding: 22px 0; }
+
+    /* ==========================================================
+       5. MODALS & TOASTS
+       ========================================================== */
+    .modal-overlay { position: fixed; inset: 0; z-index: 2000; display: none; align-items: center; justify-content: center; background: rgba(57,40,35,0.42); backdrop-filter: blur(4px); opacity: 0; transition: opacity 0.3s; }
+    .modal-overlay.active { display: flex; opacity: 1; }
+    .modal-content { width: 100%; max-width: 520px; max-height: 90vh; background: var(--surface); border-radius: var(--r-lg); box-shadow: var(--sh-lg); display: flex; flex-direction: column; transform: translateY(16px); transition: transform 0.3s; }
+    .modal-overlay.active .modal-content { transform: none; }
+    .modal-header { padding: 20px 24px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+    .modal-header h2 { font-size: 17px; font-weight: 700; }
+    .close-modal { width: 32px; height: 32px; border-radius: var(--r-sm); border: none; background: transparent; color: var(--muted); font-size: 22px; transition: 0.2s; }
+    .close-modal:hover { background: var(--cream); color: var(--espresso); }
+    
+    .modal-body { padding: 22px 24px; overflow-y: auto; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .form-group { display: flex; flex-direction: column; gap: 6px; }
+    .form-group.full { grid-column: span 2; }
+    .form-group label { font-size: 12px; font-weight: 600; color: var(--coffee); }
+    .form-group input { width: 100%; padding: 10px 12px; border: 1.5px solid var(--border); border-radius: var(--r-sm); font-size: 13px; background: var(--cream); transition: 0.2s; }
+    .form-group input:focus { outline: none; border-color: var(--caramel); background: var(--surface); box-shadow: 0 0 0 3px var(--caramel-soft); }
+    .checkbox-row { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 4px; }
+    .checkbox-row label { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 500; cursor: pointer; }
+    .checkbox-row input { accent-color: var(--caramel); width: 15px; height: 15px; }
+    
+    .modal-footer { padding: 16px 24px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 10px; }
+    .btn-cancel, .btn-save { padding: 10px 18px; border-radius: var(--r-sm); font-size: 12.5px; font-weight: 600; transition: 0.2s; }
+    .btn-cancel { background: var(--surface); border: 1px solid var(--border); color: var(--coffee); }
+    .btn-cancel:hover { background: var(--cream); }
+    .btn-save { background: var(--caramel); border: 1px solid var(--caramel); color: #fff; }
+    .btn-save:hover { background: var(--caramel-hover); }
+    .btn-save:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    #toast-container { position: fixed; top: 20px; right: 20px; z-index: 3000; display: flex; flex-direction: column; gap: 10px; pointer-events: none; }
+    .toast { pointer-events: auto; display: flex; align-items: center; gap: 10px; padding: 12px 18px; background: var(--espresso); color: #fff; border-radius: var(--r-sm); font-size: 13px; font-weight: 500; box-shadow: var(--sh-lg); animation: toastIn 0.3s ease forwards; max-width: 340px; }
+    .toast::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--success); }
+    .toast.error { background: var(--danger); }
+    .toast.error::before { background: rgba(255,255,255,0.85); }
+    @keyframes toastIn { from { opacity: 0; transform: translateX(20px); } to { opacity: 1; transform: none; } }
+
+    /* ==========================================================
+       6. RESPONSIVE
+       ========================================================== */
+    @media (max-width: 1100px) { :root { --sidebar-w: 360px; } }
+    @media (max-width: 992px) {
+      .auth-left { width: 45%; padding: 40px; }
+      .auth-right { width: 55%; padding: 28px; }
+      .auth-headline { font-size: 34px; }
+    }
+    @media (max-width: 768px) {
+      #authScreen { flex-direction: column; overflow-y: auto; }
+      .auth-left { width: 100%; height: 34vh; padding: 28px 20px; align-items: center; text-align: center; }
+      .auth-left::before { background: rgba(57,40,35,0.72); }
+      .auth-headline { font-size: 26px; margin-bottom: 6px; }
+      .auth-desc, .feature-list, .auth-footer { display: none; }
+      .brand-logo { justify-content: center; margin-bottom: 12px; }
+      .auth-right { width: 100%; padding: 20px; align-items: flex-start; }
+      .auth-card { padding: 28px 22px; box-shadow: var(--sh-md); }
+
+      body { flex-direction: column; }
+      #sidebar { width: 100%; height: 52%; position: absolute; bottom: 0; border-radius: var(--r-xl) var(--r-xl) 0 0; border-right: none; box-shadow: 0 -10px 30px rgba(0,0,0,0.12); z-index: 2000; transition: height 0.3s; }
+      #map { height: 100vh; }
+      .sidebar-toggle { display: flex !important; position: absolute; top: -22px; left: 50%; transform: translateX(-50%); width: 56px; height: 22px; background: var(--surface); border: 1px solid var(--border); border-bottom: none; border-radius: var(--r-md) var(--r-md) 0 0; align-items: center; justify-content: center; z-index: 10; }
+      #sidebar.collapsed { height: 72px; }
+      #sidebar.collapsed .brand-header { opacity: 0; pointer-events: none; }
+      #sidebar.collapsed .search-section, #sidebar.collapsed .tracking-section, #sidebar.collapsed .listings-container { display: none; }
+      .locate-btn { bottom: calc(52% + 16px); transition: bottom 0.3s; }
+      body.sidebar-collapsed .locate-btn { bottom: 88px; }
+      .floating-controls { top: 16px; right: 12px; }
+      #detailPanel { left: 0; width: 100%; z-index: 2600; }
+    }
+
+    /* ---- Navigation panel ---- */
+.nav-panel{position:fixed;top:16px;right:68px;width:330px;max-width:calc(100vw - 32px);background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);box-shadow:var(--sh-lg);padding:14px;z-index:1800}
+.nav-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.nav-head b{font-family:var(--font-sans);font-size:14.5px;display:block}
+.nav-head span{font-size:12px;color:var(--muted)}
+.nav-x{border:none;background:transparent;font-size:22px;line-height:1;color:var(--muted)}
+.nav-modes{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:12px 0}
+.nav-modes button{padding:8px 2px;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--surface);font-size:11px;font-weight:600;color:var(--coffee);line-height:1.5}
+.nav-modes button.active{background:var(--espresso);color:#fff;border-color:var(--espresso)}
+.nav-start{width:100%;padding:12px;border:none;border-radius:var(--r-sm);background:var(--caramel);color:#fff;font-weight:700;font-size:13.5px}
+.nav-start:disabled{opacity:.5;cursor:not-allowed}
+.nav-start.end{background:var(--danger)}
+.nav-instr{background:var(--espresso);color:#fff;border-radius:var(--r-md);padding:12px 14px;margin:12px 0}
+.nav-instr b{display:block;font-size:16px;font-family:var(--font-sans);margin-bottom:2px}
+.nav-instr span{font-size:12.5px;opacity:.85}
+.nav-test{margin-top:8px;background:none;border:none;color:var(--muted);font-size:11px;text-decoration:underline}
+@media (max-width:768px){.nav-panel{top:12px;left:12px;right:12px;width:auto;z-index:2100}}
+  </style>
+</head>
+<body>
+
+  <!-- AUTH SCREEN -->
+  <div id="authScreen">
+    <div class="auth-left">
+      <div class="auth-left-content">
+        <div class="brand-logo">
+          <div class="brand-logo-icon">
+            <svg viewBox="0 0 24 24"><path d="M2,21V19H20V21H2M20,8V5H18V8H20M20,3A2,2 0 0,1 22,5V8A2,2 0 0,1 20,10H18V13A4,4 0 0,1 14,17H8A4,4 0 0,1 4,13V3H20M16,5H6V13A2,2 0 0,0 8,15H14A2,2 0 0,0 16,13V5Z"/></svg>
+          </div>
+          <span>Cafe Finder</span>
+        </div>
+        <h1 class="auth-headline">Find Your Perfect Coffee Spot.</h1>
+        <p class="auth-desc">Discover cozy cafes, explore nearby coffee shops, and find the perfect place to work, relax, and enjoy your coffee.</p>
+        <div class="feature-list">
+          <div class="feature-item"><svg viewBox="0 0 24 24"><path d="M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M12,4A8,8 0 0,1 20,12A8,8 0 0,1 12,20A8,8 0 0,1 4,12A8,8 0 0,1 12,4M12,6A6,6 0 0,0 6,12A6,6 0 0,0 12,18A6,6 0 0,0 18,12A6,6 0 0,0 12,6M12,8A4,4 0 0,1 16,12A4,4 0 0,1 12,16A4,4 0 0,1 8,12A4,4 0 0,1 12,8Z"/></svg> Discover nearby cafes.</div>
+          <div class="feature-item"><svg viewBox="0 0 24 24"><path d="M12,21L15.6,16.2C14.6,15.45 13.35,15 12,15C10.65,15 9.4,15.45 8.4,16.2L12,21M12,3C7.95,3 4.21,4.34 1.2,6.6L3,9C5.5,7.12 8.62,6 12,6C15.38,6 18.5,7.12 21,9L22.8,6.6C19.79,4.34 16.05,3 12,3M12,9C9.3,9 6.81,9.89 4.8,11.4L6.6,13.8C8.1,12.67 9.97,12 12,12C14.03,12 15.9,12.67 17.4,13.8L19.2,11.4C17.19,9.89 14.7,9 12,9Z"/></svg> Find cafes with free Wi-Fi.</div>
+          <div class="feature-item"><svg viewBox="0 0 24 24"><path d="M16,7V3H14V7H10V3H8V7H8C7.45,7 7,7.45 7,8V12A2,2 0 0,0 9,14V21H15V14A2,2 0 0,0 17,12V8C17,7.45 16.55,7 16,7Z"/></svg> Explore work-friendly spaces.</div>
+        </div>
+      </div>
+    </div>
+    <div class="auth-right">
+      <div class="auth-card" id="authCard">
+        <div class="auth-card-header">
+          <div class="auth-card-icon"><svg viewBox="0 0 24 24"><path d="M2,21V19H20V21H2M20,8V5H18V8H20M20,3A2,2 0 0,1 22,5V8A2,2 0 0,1 20,10H18V13A4,4 0 0,1 14,17H8A4,4 0 0,1 4,13V3H20M16,5H6V13A2,2 0 0,0 8,15H14A2,2 0 0,0 16,13V5Z"/></svg></div>
+          <h2 id="authTitle">Welcome Back</h2>
+          <p id="authSubtitle">Sign in to continue exploring Cafe Finder.</p>
+        </div>
+
+        <!-- LOGIN -->
+        <div id="loginForm">
+          <div id="loginAuthError" class="auth-error-banner"></div>
+          <div class="input-group">
+            <label>Email Address</label>
+            <div class="input-wrapper">
+              <svg class="input-icon" viewBox="0 0 24 24"><path d="M20,8L12,13L4,8V6L12,11L20,6M20,4H4C2.89,4 2,4.89 2,6V18A2,2 0 0,0 4,20H20A2,2 0 0,0 22,18V6C22,4.89 21.1,4 20,4Z"/></svg>
+              <input type="email" id="loginEmail" placeholder="Enter your email address">
+            </div>
+            <div class="error-text" id="loginEmailError">Please enter a valid email.</div>
+          </div>
+          <div class="input-group">
+            <label>Password</label>
+            <div class="input-wrapper">
+              <svg class="input-icon" viewBox="0 0 24 24"><path d="M12,17A2,2 0 0,0 14,15C14,13.89 13.1,13 12,13A2,2 0 0,0 10,15A2,2 0 0,0 12,17M18,8A2,2 0 0,1 20,10V20A2,2 0 0,1 18,22H6A2,2 0 0,1 4,20V10C4,8.89 4.9,8 6,8H7V6A5,5 0 0,1 12,1A5,5 0 0,1 17,6V8H18M12,3A3,3 0 0,0 9,6V8H15V6A3,3 0 0,0 12,3Z"/></svg>
+              <input type="password" id="loginPassword" placeholder="Enter your password">
+              <button type="button" class="toggle-password" onclick="togglePassword('loginPassword')"><svg viewBox="0 0 24 24"><path d="M12,9A3,3 0 0,0 9,12A3,3 0 0,0 12,15A3,3 0 0,0 15,12A3,3 0 0,0 12,9M12,17A5,5 0 0,1 7,12A5,5 0 0,1 12,7A5,5 0 0,1 17,12A5,5 0 0,1 12,17M12,4.5C7,4.5 2.73,7.61 1,12C2.73,16.39 7,19.5 12,19.5C17,19.5 21.27,16.39 23,12C21.27,7.61 17,4.5 12,4.5Z"/></svg></button>
+            </div>
+            <div class="error-text" id="loginPasswordError">Password is required.</div>
+          </div>
+          <div class="form-options">
+            <label class="checkbox-label"><input type="checkbox" id="rememberMe"> Remember me</label>
+            <a href="#" class="forgot-link" onclick="event.preventDefault(); showToast('Password reset requires an SMTP email server.', true);">Forgot password?</a>
+          </div>
+          <button type="button" class="btn-auth" id="loginBtn" onclick="handleLogin()">Sign In</button>
+          <p class="auth-toggle-text">Don't have an account? <a onclick="toggleAuthMode()">Create an account</a></p>
+        </div>
+
+        <!-- REGISTER -->
+        <div id="registerForm" style="display:none;">
+          <div class="input-group">
+            <label>Full Name</label>
+            <div class="input-wrapper">
+              <svg class="input-icon" viewBox="0 0 24 24"><path d="M12,4A4,4 0 0,1 16,8A4,4 0 0,1 12,12A4,4 0 0,1 8,8A4,4 0 0,1 12,4M12,14C16.42,14 20,15.79 20,18V20H4V18C4,15.79 7.58,14 12,14Z"/></svg>
+              <input type="text" id="regName" placeholder="Enter your full name">
+            </div>
+            <div class="error-text" id="regNameError">Full name is required.</div>
+          </div>
+          <div class="input-group">
+            <label>Email Address</label>
+            <div class="input-wrapper">
+              <svg class="input-icon" viewBox="0 0 24 24"><path d="M20,8L12,13L4,8V6L12,11L20,6M20,4H4C2.89,4 2,4.89 2,6V18A2,2 0 0,0 4,20H20A2,2 0 0,0 22,18V6C22,4.89 21.1,4 20,4Z"/></svg>
+              <input type="email" id="regEmail" placeholder="Enter your email address">
+            </div>
+            <div class="error-text" id="regEmailError">Please enter a valid email.</div>
+          </div>
+          <div class="input-group">
+            <label>Password</label>
+            <div class="input-wrapper">
+              <svg class="input-icon" viewBox="0 0 24 24"><path d="M12,17A2,2 0 0,0 14,15C14,13.89 13.1,13 12,13A2,2 0 0,0 10,15A2,2 0 0,0 12,17M18,8A2,2 0 0,1 20,10V20A2,2 0 0,1 18,22H6A2,2 0 0,1 4,20V10C4,8.89 4.9,8 6,8H7V6A5,5 0 0,1 12,1A5,5 0 0,1 17,6V8H18M12,3A3,3 0 0,0 9,6V8H15V6A3,3 0 0,0 12,3Z"/></svg>
+              <input type="password" id="regPassword" placeholder="Create a password">
+              <button type="button" class="toggle-password" onclick="togglePassword('regPassword')"><svg viewBox="0 0 24 24"><path d="M12,9A3,3 0 0,0 9,12A3,3 0 0,0 12,15A3,3 0 0,0 15,12A3,3 0 0,0 12,9M12,17A5,5 0 0,1 7,12A5,5 0 0,1 12,7A5,5 0 0,1 17,12A5,5 0 0,1 12,17M12,4.5C7,4.5 2.73,7.61 1,12C2.73,16.39 7,19.5 12,19.5C17,19.5 21.27,16.39 23,12C21.27,7.61 17,4.5 12,4.5Z"/></svg></button>
+            </div>
+            <div class="error-text" id="regPasswordError">Password is required.</div>
+          </div>
+          <div class="input-group">
+            <label>Confirm Password</label>
+            <div class="input-wrapper">
+              <svg class="input-icon" viewBox="0 0 24 24"><path d="M12,17A2,2 0 0,0 14,15C14,13.89 13.1,13 12,13A2,2 0 0,0 10,15A2,2 0 0,0 12,17M18,8A2,2 0 0,1 20,10V20A2,2 0 0,1 18,22H6A2,2 0 0,1 4,20V10C4,8.89 4.9,8 6,8H7V6A5,5 0 0,1 12,1A5,5 0 0,1 17,6V8H18M12,3A3,3 0 0,0 9,6V8H15V6A3,3 0 0,0 12,3Z"/></svg>
+              <input type="password" id="regConfirm" placeholder="Confirm your password">
+            </div>
+            <div class="error-text" id="regConfirmError">Passwords do not match.</div>
+          </div>
+          <button type="button" class="btn-auth" id="registerBtn" onclick="handleRegister()">Create Account</button>
+          <p class="auth-toggle-text">Already have an account? <a onclick="toggleAuthMode()">Sign In</a></p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-container"></div>
+
+  <!-- SIDEBAR -->
+  <div id="sidebar">
+    <button id="sidebarToggle" class="sidebar-toggle" aria-label="Toggle panel"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M7.41,8.59L12,13.17L16.59,8.59L18,10L12,16L6,10L7.41,8.59Z"/></svg></button>
+    
+    <div class="brand-header">
+      <div class="brand-left">
+        <div class="brand-icon"><svg viewBox="0 0 24 24"><path d="M2,21V19H20V21H2M20,8V5H18V8H20M20,3A2,2 0 0,1 22,5V8A2,2 0 0,1 20,10H18V13A4,4 0 0,1 14,17H8A4,4 0 0,1 4,13V3H20M16,5H6V13A2,2 0 0,0 8,15H14A2,2 0 0,0 16,13V5Z"/></svg></div>
+        <div class="brand-text"><h1>Cafe Finder</h1><p>Discover your perfect workspace.</p></div>
+      </div>
+      <div class="header-actions">
+        <button class="btn-logout" onclick="logout()" title="Log Out"><svg viewBox="0 0 24 24"><path d="M16,17V14H9V10H16V7L21,12L16,17M14,2A2,2 0 0,1 16,4V6H14V4H5V20H14V18H16V20A2,2 0 0,1 14,22H5A2,2 0 0,1 3,20V4A2,2 0 0,1 5,2H14Z"/></svg></button>
+        <button class="btn-add-icon" onclick="openModal()" title="Add New Cafe"><svg viewBox="0 0 24 24"><path d="M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z"/></svg></button>
+      </div>
+    </div>
+
+    <div class="search-section">
+      <div class="search-box">
+        <svg viewBox="0 0 24 24"><path d="M9.5,3A6.5,6.5 0 0,1 16,9.5C16,11.11 15.41,12.59 14.44,13.73L14.71,14H15.5L20.5,19L19,20.5L14,15.5V14.71L13.73,14.44C12.59,15.41 11.11,16 9.5,16A6.5,6.5 0 0,1 3,9.5A6.5,6.5 0 0,1 9.5,3M9.5,5C7,5 5,7 5,9.5C5,12 7,14 9.5,14C12,14 14,12 14,9.5C14,7 12,5 9.5,5Z"/></svg>
+        <input type="text" id="searchInput" placeholder="Search cafes in Panabo..." onkeyup="searchCafe()">
+      </div>
+      <div class="filter-chips">
+        <button class="chip active" onclick="filterByFeature('all', this)">All Cafes</button>
+        <button class="chip" onclick="filterByFeature('wifi', this)">Wi-Fi</button>
+        <button class="chip" onclick="filterByFeature('outlet', this)">With Outlets</button>
+        <button class="chip" onclick="filterByFeature('study', this)">Study-Friendly</button>
+        <button class="chip" onclick="filterByFeature('open', this)">Open Now</button>
+      </div>
+      <select id="sortSelect" class="sort-select" onchange="changeSort(this.value)">
+        <option value="distance">Sort: Nearest first</option>
+        <option value="rating">Sort: Highest rated</option>
+        <option value="reviews">Sort: Most reviewed</option>
+      </select>
+    </div>
+
+    <div class="tracking-section">
+      <button onclick="startTrackingGPS()" id="startBtn" class="btn-track enable"><svg viewBox="0 0 24 24"><path d="M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M12,4A8,8 0 0,1 20,12A8,8 0 0,1 12,20A8,8 0 0,1 4,12A8,8 0 0,1 12,4M12,6A6,6 0 0,0 6,12A6,6 0 0,0 12,18A6,6 0 0,0 18,12A6,6 0 0,0 12,6M12,8A4,4 0 0,1 16,12A4,4 0 0,1 12,16A4,4 0 0,1 8,12A4,4 0 0,1 12,8Z"/></svg> Enable Location</button>
+      <button onclick="stopTracking()" id="stopBtn" class="btn-track stop" style="display:none;"><svg viewBox="0 0 24 24"><path d="M12,2C6.48,2 2,6.48 2,12C2,17.52 6.48,22 12,22C17.52,22 22,17.52 22,12C22,6.48 17.52,2 12,2M12,20C7.59,20 4,16.41 4,12C4,7.59 7.59,4 12,4C16.41,4 20,7.59 20,12C20,16.41 16.41,20 12,20M16,15H8V13H16V15Z"/></svg> Location Active (Stop Tracking)</button>
+    </div>
+
+    <div class="listings-container">
+      <div class="list-header">
+        <h2>Explore Cafes</h2>
+        <span id="cafeCount">0 found</span>
+      </div>
+      <div id="results"></div>
+    </div>
+  </div>
+
+  <!-- MAP -->
+  <div id="map"></div>
+  <div class="floating-controls">
+    <button class="map-btn" onclick="map.zoomIn()"><svg viewBox="0 0 24 24"><path d="M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z"/></svg></button>
+    <button class="map-btn" onclick="map.zoomOut()"><svg viewBox="0 0 24 24"><path d="M19,13H5V11H19V13Z"/></svg></button>
+  </div>
+  <button class="locate-btn" onclick="flyToUser()"><svg viewBox="0 0 24 24"><path d="M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M12,4A8,8 0 0,1 20,12A8,8 0 0,1 12,20A8,8 0 0,1 4,12A8,8 0 0,1 12,4M12,6A6,6 0 0,0 6,12A6,6 0 0,0 12,18A6,6 0 0,0 18,12A6,6 0 0,0 12,6M12,8A4,4 0 0,1 16,12A4,4 0 0,1 12,16A4,4 0 0,1 8,12A4,4 0 0,1 12,8Z"/></svg></button>
+
+  <!-- NAVIGATION PANEL -->
+  <div id="navPanel" class="nav-panel" style="display:none;">
+    <div class="nav-head">
+      <div><b id="navDest"></b><span id="navSummary"></span></div>
+      <button class="nav-x" onclick="cancelNavigation()" aria-label="Close">&times;</button>
+    </div>
+    <div id="navPreview">
+      <div class="nav-modes" id="navModes">
+        <button data-mode="car"  onclick="setNavMode('car')">🚗<br>Drive</button>
+        <button data-mode="moto" onclick="setNavMode('moto')">🏍️<br>Motorcycle</button>
+        <button data-mode="bike" onclick="setNavMode('bike')">🚲<br>Cycle</button>
+        <button data-mode="foot" onclick="setNavMode('foot')">🚶<br>Walk</button>
+      </div>
+      <button class="nav-start" id="navStartBtn" onclick="beginGuidance()" disabled>Start</button>
+      <button class="nav-test" onclick="simulateNav()">Test: simulate movement along route</button>
+    </div>
+    <div id="navGuide" style="display:none;">
+      <div class="nav-instr"><b id="navInstr"></b><span id="navSub"></span></div>
+      <button class="nav-start end" onclick="cancelNavigation()">End navigation</button>
+    </div>
+  </div>
+
+  <!-- DETAILS PANEL -->
+  <div id="detailPanel" aria-live="polite">
+    <div id="dpTop"></div>
+    <div class="dp-body" id="dpMenu"></div>
+<div class="dp-body" id="dpReviews"></div>
+  </div>
+
+  <!-- ADD CAFE MODAL -->
+  <div class="modal-overlay" id="addCafeModal">
+    <div class="modal-content">
+      <div class="modal-header"><h2>Add New Cafe</h2><button class="close-modal" onclick="closeModal()">&times;</button></div>
+      <div class="modal-body">
+        <div class="form-grid">
+          <div class="form-group full"><label>Cafe Name</label><input type="text" id="newCafeName" placeholder="e.g. Cafe De Panabo"></div>
+          <div class="form-group full"><label>Image URL (Optional)</label><input type="url" id="newCafeImage" placeholder="https://..."></div>
+          <div class="form-group"><label>Latitude</label><input type="number" step="any" id="newCafeLat" placeholder="e.g. 7.3080"></div>
+          <div class="form-group"><label>Longitude</label><input type="number" step="any" id="newCafeLon" placeholder="e.g. 125.6847"></div>
+          <div class="form-group"><label>Rating (0-5)</label><input type="number" step="0.1" min="0" max="5" id="newCafeRating" placeholder="e.g. 4.8"></div>
+          <div class="form-group"><label>Reviews</label><input type="number" step="1" min="0" id="newCafeReviews" placeholder="e.g. 120"></div>
+          <div class="form-group full"><label>Short Description</label><input type="text" id="newCafeAbout" placeholder="Cozy local spot..."></div>
+          <div class="form-group full">
+            <label>Amenities</label>
+            <div class="checkbox-row">
+              <label><input type="checkbox" id="newCafeWifi"> Wi-Fi</label>
+              <label><input type="checkbox" id="newCafeOutlet"> Outlets</label>
+              <label><input type="checkbox" id="newCafeOpen" checked> Open Now</label>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+        <button class="btn-save" id="saveCafeBtn" onclick="addNewCafe()">Save Cafe</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCRIPTS -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    // ==========================================
+    // 1. GLOBAL STATE & CONFIG
+    // ==========================================
+const API_BASE = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
+  ? `http://${window.location.hostname}:8080` : '';    
+    let map = L.map('map', { zoomControl: false }).setView([7.3080, 125.6847], 14);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap contributors' }).addTo(map);
+
+    let userMarker, cafeMarkers = {}, routingLine, watchId = null;
+    let currentUserLat = 7.3080, currentUserLon = 125.6847;
+    let allCafesData = [], activeCafeId = null, cafeCache = {};
+    let currentFilter = 'all';
+    let currentSort = 'distance', hasFix = false, firstFix = true, lastFetchLat = null, lastFetchLon = null;
+    let detailCafe = null, reviewSort = 'relevant', myReview = null, pickStars = 0;
+    
+    // Favorites State
+    let myFavoriteIds = new Set();
+
+    const cafeIcon = (isActive = false) => L.divIcon({
+      className: `custom-marker ${isActive ? 'active' : ''}`,
+      html: '<svg viewBox="0 0 24 24"><path d="M2,21V19H20V21H2M20,8V5H18V8H20M20,3A2,2 0 0,1 22,5V8A2,2 0 0,1 20,10H18V13A4,4 0 0,1 14,17H8A4,4 0 0,1 4,13V3H20M16,5H6V13A2,2 0 0,0 8,15H14A2,2 0 0,0 16,13V5Z" /></svg>',
+      iconSize: [34, 34], iconAnchor: [17, 34], popupAnchor: [0, -32]
+    });
+    const userIcon = L.divIcon({ className: 'user-marker', iconSize: [18, 18], iconAnchor: [9, 9] });
+
+    // ==========================================
+    // 2. HELPERS
+    // ==========================================
+    const PLACEHOLDER = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300"><rect width="400" height="300" fill="#EDE5DC"/><text x="200" y="158" font-family="sans-serif" font-size="18" fill="#81766F" text-anchor="middle">No photo yet</text></svg>');
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+
+    function haversineDistance(lat1, lon1, lat2, lon2) {
+      const ok = (la, lo) => Number.isFinite(la) && Number.isFinite(lo) && Math.abs(la) <= 90 && Math.abs(lo) <= 180;
+      if (!ok(lat1, lon1) || !ok(lat2, lon2)) return NaN;
+      const R = 6371, toRad = d => d * Math.PI / 180;
+      const dLat = toRad(lat2 - lat1), dLon = toRad(lon2 - lon1);
+      const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+    const fmtDist = km => !Number.isFinite(km) ? '' : km < 1 ? `${Math.round(km * 1000)} m` : `${km.toFixed(2)} km`;
+    const stars = r => { const n = Math.round(Number(r) || 0); return '★'.repeat(n) + '☆'.repeat(5 - n); };
+    const ratingText = c => c.reviewCount ? Number(c.rating).toFixed(1) : '–';
+    const distText = c => hasFix ? `${fmtDist(c.distance)} away` : 'Enable location for distance';
+
+    // ==========================================
+    // 3. UI UTILITIES
+    // ==========================================
+    function showToast(message, isError = false) {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      toast.className = `toast ${isError ? 'error' : ''}`;
+      toast.innerText = message;
+      container.appendChild(toast);
+      setTimeout(() => { toast.style.opacity = '0'; toast.style.transform = 'translateX(20px)'; setTimeout(() => toast.remove(), 300); }, 3000);
+    }
+
+    function openModal() { document.getElementById('addCafeModal').classList.add('active'); }
+    function closeModal() { document.getElementById('addCafeModal').classList.remove('active'); }
+
+    document.getElementById('sidebarToggle')?.addEventListener('click', () => {
+      const sb = document.getElementById('sidebar');
+      document.body.classList.toggle('sidebar-collapsed', sb.classList.toggle('collapsed'));
+    });
+
+    // ==========================================
+    // 4. AUTHENTICATION
+    // ==========================================
+    let isLoginMode = true;
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      try {
+        const res = await fetch(`${API_BASE}/api/me`, { credentials: 'include' });
+        if (res.ok) {
+          document.getElementById('authScreen').style.display = 'none';
+          await loadFavorites();
+          fetchCafes();
+        } else {
+          document.getElementById('authScreen').style.display = 'flex';
+        }
+      } catch {
+        document.getElementById('authScreen').style.display = 'flex';
+      }
+      
+    });
+document.getElementById('loginPassword')?.addEventListener('keydown', e => {
+  if (e.key === 'Enter') handleLogin();
+});
+document.getElementById('regConfirm')?.addEventListener('keydown', e => {
+  if (e.key === 'Enter') handleRegister();
+});
+    function toggleAuthMode() {
+      isLoginMode = !isLoginMode;
+      document.getElementById('loginForm').style.display = isLoginMode ? 'block' : 'none';
+      document.getElementById('registerForm').style.display = isLoginMode ? 'none' : 'block';
+      document.getElementById('authTitle').innerText = isLoginMode ? 'Welcome Back' : 'Create Account';
+      document.getElementById('authSubtitle').innerText = isLoginMode ? 'Sign in to continue exploring Cafe Finder.' : 'Join us and start discovering cafes.';
+    }
+
+    function togglePassword(id) {
+      const input = document.getElementById(id);
+      input.type = input.type === 'password' ? 'text' : 'password';
+    }
+
+    function clearErrors() {
+      document.querySelectorAll('.error-text').forEach(el => el.style.display = 'none');
+      const banner = document.getElementById('loginAuthError');
+      if (banner) banner.style.display = 'none';
+    }
+
+        async function handleLogin() {
+      clearErrors();
+      const email = document.getElementById('loginEmail').value.trim();
+      const password = document.getElementById('loginPassword').value.trim();
+      
+      if (!email || !email.includes('@')) { document.getElementById('loginEmailError').style.display = 'block'; return; }
+      if (!password) { document.getElementById('loginPasswordError').style.display = 'block'; return; }
+
+      const btn = document.getElementById('loginBtn');
+      const authError = document.getElementById('loginAuthError');
+      btn.innerText = "Signing in..."; btn.disabled = true;
+
+      try {
+        const res = await fetch(`${API_BASE}/api/login`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include',
+          body: JSON.stringify({ email, password })
+        });
+        const text = await res.text();
+        
+        if (res.ok) {
+          // Fetch the role from the session
+          const meRes = await fetch(`${API_BASE}/api/me`, { credentials: 'include' });
+          if (meRes.ok) {
+            const meData = await meRes.json();
+            
+            // REAL-TIME REDIRECT LOGIC
+            if (meData.role === 'CAFE_OWNER') {
+              window.location.href = 'owner.html';
+              return; 
+            } 
+            if (meData.role === 'ADMIN') {
+              window.location.href = 'admin.html';
+              return;
+            }
+          }
+
+          // Normal Customer Flow
+          document.getElementById('authScreen').style.opacity = '0';
+          setTimeout(async () => {
+            document.getElementById('authScreen').style.display = 'none';
+            showToast("Welcome back!");
+            map.invalidateSize();
+            await loadFavorites();
+            fetchCafes();
+          }, 500);
+          
+        } else {
+          btn.innerText = "Sign In"; btn.disabled = false;
+          authError.innerText = text.replace("Error: ", "");
+          authError.style.display = 'block';
+        }
+      } catch {
+        btn.innerText = "Sign In"; btn.disabled = false;
+        authError.innerText = "Server connection failed.";
+        authError.style.display = 'block';
+      }
+    }
+
+    async function handleRegister() {
+      clearErrors();
+      const name = document.getElementById('regName').value.trim();
+      const email = document.getElementById('regEmail').value.trim();
+      const pass = document.getElementById('regPassword').value.trim();
+      const confirm = document.getElementById('regConfirm').value.trim();
+      
+      if (!name) { document.getElementById('regNameError').style.display = 'block'; return; }
+      if (!email || !email.includes('@')) { document.getElementById('regEmailError').style.display = 'block'; return; }
+      if (!pass) { document.getElementById('regPasswordError').style.display = 'block'; return; }
+      if (pass !== confirm) { document.getElementById('regConfirmError').style.display = 'block'; return; }
+
+      const btn = document.getElementById('registerBtn');
+      btn.innerText = "Creating Account..."; btn.disabled = true;
+
+      try {
+        const res = await fetch(`${API_BASE}/api/register`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include',
+          body: JSON.stringify({ name, email, password: pass })
+        });
+        const text = await res.text();
+        if (res.ok) {
+          showToast("Account created! Please sign in.");
+          toggleAuthMode(); 
+          document.getElementById('loginEmail').value = email;
+        } else {
+          showToast(text.replace("Error: ", ""), true);
+        }
+      } catch {
+        showToast("Server connection failed.", true);
+      } finally {
+        btn.innerText = "Create Account"; btn.disabled = false;
+      }
+    }
+
+    function logout() {
+      fetch(`${API_BASE}/api/logout`, { method: 'POST', credentials: 'include' }).finally(() => window.location.reload());
+    }
+
+    // ==========================================
+    // 5. FAVORITES LOGIC
+    // ==========================================
+    async function loadFavorites() {
+      try {
+        const res = await fetch(`${API_BASE}/api/favorites`, { credentials: 'include' });
+        if (res.ok) {
+          const favs = await res.json();
+          myFavoriteIds = new Set(favs.map(f => f.cafeId));
+        }
+      } catch (e) { console.error("Could not load favorites", e); }
+    }
+
+    async function toggleFavorite(cafeId) {
+  const wasFav = myFavoriteIds.has(cafeId);
+  // Optimistic UI
+  if (wasFav) myFavoriteIds.delete(cafeId); else myFavoriteIds.add(cafeId);
+  updateFavoriteButtons(cafeId);
+
+  try {
+    const res = await fetch(`${API_BASE}/api/favorites/${cafeId}`, { method: 'POST', credentials: 'include' });
+    if (!res.ok) throw new Error('server');
+    const data = await res.json();
+    // Reconcile with server truth
+    if (data.status === 'added') myFavoriteIds.add(cafeId); else myFavoriteIds.delete(cafeId);
+    updateFavoriteButtons(cafeId);
+    showToast(data.status === 'added' ? "Added to favorites!" : "Removed from favorites.");
+  } catch {
+    // Revert
+    if (wasFav) myFavoriteIds.add(cafeId); else myFavoriteIds.delete(cafeId);
+    updateFavoriteButtons(cafeId);
+    showToast("Failed to update favorite.", true);
+  }
+}
+
+// FIX #9: update just the affected card + detail panel instead of re-rendering everything
+function updateFavoriteButtons(cafeId) {
+  const isFav = myFavoriteIds.has(cafeId);
+  const btn = document.querySelector(`#card-${cafeId} .fav-btn`);
+  if (btn) btn.classList.toggle('active', isFav);
+  if (detailCafe && detailCafe.id === cafeId) renderDetail();
+}
+
+    // ==========================================
+    // 6. GEOLOCATION
+    // ==========================================
+       function setTrackingButtons(active) {
+      document.getElementById('startBtn').style.display = active ? 'none' : 'flex';
+      document.getElementById('stopBtn').style.display = active ? 'flex' : 'none';
+    }
+
+    function startTrackingGPS() {
+      if (!navigator.geolocation) {
+        geoStatus = 'unavailable';
+        showToast("Geolocation is not supported.", true);
+        renderDistanceCard();
+        return;
+      }
+      if (watchId !== null) {                             // already tracking
+        if (!hasFix) { geoStatus = 'pending'; renderDistanceCard(); }
+        return;
+      }
+      geoStatus = 'pending';
+      renderDistanceCard();
+      watchId = navigator.geolocation.watchPosition(
+        (position) => {
+          geoStatus = 'active';
+          currentUserLat = position.coords.latitude;
+          currentUserLon = position.coords.longitude;
+          if (userMarker) userMarker.setLatLng([currentUserLat, currentUserLon]);
+          else userMarker = L.marker([currentUserLat, currentUserLon], {icon: userIcon}).addTo(map);
+          if (firstFix) { map.setView([currentUserLat, currentUserLon], 15); firstFix = false; }
+          onLocationUpdate();
+        },
+        (error) => {
+          if (error.code === 1) {                          // permission denied
+            if (watchId !== null) { navigator.geolocation.clearWatch(watchId); watchId = null; }
+            geoStatus = 'denied';
+            setTrackingButtons(false);
+            showToast("Location permission denied.", true);
+          } else if (!hasFix) {                            // unavailable / timeout before any fix
+            geoStatus = 'unavailable';
+            showToast("Could not get your location.", true);
+          }
+          renderDistanceCard();
+        },
+        { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 }
+      );
+      setTrackingButtons(true);
+    }
+
+    function stopTracking() {
+            cancelNavigation();
+      if (watchId !== null) { navigator.geolocation.clearWatch(watchId); watchId = null; }
+      if (userMarker) { map.removeLayer(userMarker); userMarker = null; }
+      clearRoute();
+      geoStatus = 'off';
+      abortRoutes();
+      if (detailCafe) resetDistanceFor(detailCafe);
+      firstFix = true; hasFix = false; applyFilters();
+      if (detailCafe) renderDetail();
+      setTrackingButtons(false);
+      showToast("Location tracking stopped.");
+    }
+
+    function flyToUser() {
+      if (userMarker) map.flyTo([currentUserLat, currentUserLon], 16);
+      else showToast("Please enable location tracking first.", true);
+    }
+
+    // ==========================================
+    // 7. DATA FETCHING & RENDERING
+    // ==========================================
+        async function fetchCafes() {
+      if (hasFix) { lastFetchLat = currentUserLat; lastFetchLon = currentUserLon; }
+      try {
+        const res = await fetch(`${API_BASE}/api/cafes?lat=${currentUserLat}&lon=${currentUserLon}&sortBy=${currentSort}`);
+        if (!res.ok) throw new Error("Server error");
+        
+        const cafes = await res.json();
+        
+        // Safety check: ensure it's actually an array
+        if (Array.isArray(cafes)) {
+          allCafesData = cafes; 
+          applyFilters();
+        } else {
+          allCafesData = [];
+          applyFilters();
+        }
+      } catch (err) { 
+        console.error(err);
+        allCafesData = [];
+        applyFilters();
+        showToast("Failed to load cafes. Check if backend is running.", true); 
+      }
+    }
+
+    function applyFilters() {
+      let filtered = allCafesData;
+      const query = document.getElementById('searchInput').value.toLowerCase();
+      if (query) filtered = filtered.filter(c => c.name.toLowerCase().includes(query));
+      
+      // New Study-Friendly filter
+      if (currentFilter === 'study') filtered = filtered.filter(c => c.isStudyFriendly);
+      else if (currentFilter === 'wifi') filtered = filtered.filter(c => c.hasWifi);
+      else if (currentFilter === 'outlet') filtered = filtered.filter(c => c.hasOutlet);
+      else if (currentFilter === 'open') filtered = filtered.filter(c => c.isOpen);
+      
+      renderCafes(filtered);
+    }
+
+    function filterByFeature(type, btnElement) {
+      currentFilter = type;
+      document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+      btnElement.classList.add('active');
+      applyFilters();
+    }
+
+    function changeSort(v) { currentSort = v; fetchCafes(); }
+
+    function onLocationUpdate() {
+      hasFix = true;
+      allCafesData.forEach(c => c.distance = haversineDistance(currentUserLat, currentUserLon, c.lat, c.lon));
+      if (currentSort === 'distance') allCafesData.sort((a, b) => a.distance - b.distance);
+      
+      const moved = lastFetchLat === null || haversineDistance(currentUserLat, currentUserLon, lastFetchLat, lastFetchLon) > 0.2;
+      applyFilters();
+      if (moved) fetchCafes();
+            if (detailCafe) { 
+        detailCafe.distance = haversineDistance(currentUserLat, currentUserLon, detailCafe.lat, detailCafe.lon); 
+        renderDetail(); 
+        scheduleRoutes();       // ← NEW
+      }
+          if (navState.guiding) onNavPosition();
+    }
+    
+    function renderCafes(cafes) {
+      Object.values(cafeMarkers).forEach(m => map.removeLayer(m));
+      cafeMarkers = {};
+      const resultsDiv = document.getElementById('results');
+      document.getElementById('cafeCount').innerText = `${cafes.length} found`;
+      
+      if (cafes.length === 0) {
+        resultsDiv.innerHTML = `<div class="empty-state">No cafes match your criteria.</div>`;
+        return;
+      }
+
+      cafes.forEach(c => {
+        if (hasFix) c.distance = haversineDistance(currentUserLat, currentUserLon, c.lat, c.lon);
+        cafeCache[c.id] = c;
+        cafeMarkers[c.id] = L.marker([c.lat, c.lon], { icon: cafeIcon(activeCafeId === c.id) })
+          .addTo(map).bindTooltip(esc(c.name), { direction: 'top', offset: [0, -28] })
+          .on('click', () => selectCafe(c.id));
+      });
+
+      resultsDiv.innerHTML = cafes.map(c => {
+        const isFav = myFavoriteIds.has(c.id);
+        return `
+        <div class="cafe-card ${activeCafeId === c.id ? 'selected' : ''}" id="card-${c.id}" onclick="selectCafe(${c.id})">
+          <div class="card-top">
+            <img src="${esc(c.imageUrl || PLACEHOLDER)}" class="card-img" alt="" onerror="this.src=PLACEHOLDER">
+            <button class="fav-btn ${isFav ? 'active' : ''}" onclick="event.stopPropagation(); toggleFavorite(${c.id})">
+              <svg viewBox="0 0 24 24" width="14" height="14"><path d="M12,21.35L10.55,20.03C5.4,15.36 2,12.27 2,8.5C2,5.41 4.42,3 7.5,3C9.24,3 10.91,3.81 12,5.08C13.09,3.81 14.76,3 16.5,3C19.58,3 22,5.41 22,8.5C22,12.27 18.6,15.36 13.45,20.03L12,21.35Z"/></svg>
+            </button>
+            <div class="card-info">
+              <div class="card-title">${esc(c.name)}</div>
+              <div class="card-rating">${c.reviewCount ? `★ ${ratingText(c)} <span>(${c.reviewCount} reviews)</span>` : '<span>No reviews yet</span>'}</div>
+              <div class="card-badges">
+                ${c.isOpen ? '<span class="badge open">Open</span>' : '<span class="badge closed">Closed</span>'}
+                ${c.hasWifi ? '<span class="badge feature">Wi-Fi</span>' : ''}
+                ${c.isStudyFriendly ? '<span class="badge study">Study</span>' : ''}
+              </div>
+            </div>
+          </div>
+          <div class="card-desc">${esc(c.about || 'No description provided.')}</div>
+          <div class="card-bottom">
+            <span class="card-dist">${distText(c)}</span>
+            <button class="btn-nav-flat" onclick="event.stopPropagation(); navigateTo(${c.id})">
+              <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor"><path d="M21.71,11.29l-2-2a1,1 0 0,0-1.42,1.42l.29.29H15V8a1,1 0 0,0-2,0v3H8.41l.3-.29a1,1 0 0,0-1.42-1.42l-2,2a1,1 0 0,0 0,1.42l2,2a1,1 0 0,0 1.42-1.42l-.3-.29H13v3a1,1 0 0,0 2,0v-3h3.59l-.3.29a1,1 0 0,0 1.42,1.42l2-2a1,1 0 0,0 0-1.42Z"/></svg>
+              Directions
+            </button>
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    function selectCafe(id) {
+      if (activeCafeId !== null) {
+        cafeMarkers[activeCafeId]?.setIcon(cafeIcon(false));
+        document.getElementById(`card-${activeCafeId}`)?.classList.remove('selected');
+      }
+      activeCafeId = id;
+      const c = cafeCache[id];
+      cafeMarkers[id]?.setIcon(cafeIcon(true));
+      const card = document.getElementById(`card-${id}`);
+      if (card) { card.classList.add('selected'); card.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
+      if (c) { map.flyTo([c.lat, c.lon], 16, { duration: 1 }); openDetails(c); }
+    }
+
+    function navigateTo(id) {
+      const c = cafeCache[id];
+      if (!c) return;
+      startNavigation(c.name, c.lat, c.lon);
+      if (window.innerWidth <= 768) closeDetails();
+    }
+
+    // ==========================================
+    // 8. SEARCH
+    // ==========================================
+   let searchTimeout;
+function searchCafe() {
+  clearTimeout(searchTimeout);
+  searchTimeout = setTimeout(async () => {
+    const query = document.getElementById('searchInput').value.trim();
+    if (!query) { applyFilters(); return; }
+    try {
+      const res = await fetch(`${API_BASE}/api/search?name=${encodeURIComponent(query)}`);
+      if (res.ok) {
+        const results = await res.json();
+        // FIX #8: keep allCafesData as the search subset, then run the same chip filters
+        allCafesData = Array.isArray(results) ? results : [];
+        applyFilters();
+      }
+    } catch { applyFilters(); }
+  }, 300);
+}
+
+    // ==========================================
+    // 9. DETAILS & REVIEWS
+    // ==========================================
+     function openDetails(c) {
+  detailCafe = c; reviewSort = 'relevant';
+  resetDistanceFor(c);          // ← NEW
+  renderDetail();
+  scheduleRoutes(true);         // ← NEW
+  document.getElementById('dpReviews').innerHTML = '<div class="dp-empty">Loading reviews...</div>';
+  document.getElementById('dpMenu').innerHTML = '';
+  document.getElementById('detailPanel').classList.add('open');
+  document.getElementById('detailPanel').scrollTop = 0;
+  loadReviews();
+  loadMenu();
+}
+
+async function loadMenu() {
+  const c = detailCafe; if (!c) return;
+  const id = c.id, el = document.getElementById('dpMenu');
+  try {
+    const res = await fetch(`${API_BASE}/api/cafes/${id}/menu`, { credentials: 'include' });
+    if (!res.ok) { el.innerHTML = ''; return; }
+    const items = await res.json();
+    if (!detailCafe || detailCafe.id !== id) return; // stale response
+    if (!Array.isArray(items) || items.length === 0) { el.innerHTML = ''; return; }
+    el.innerHTML = `<h3 style="margin:16px 0 8px; font-size:16px;">Menu</h3>` + items.map(m => `
+      <div class="dp-row"><b>${esc(m.name)}${m.category ? ` <small style="font-weight:400;color:var(--muted)">· ${esc(m.category)}</small>` : ''}</b>
+        <span>&#8369;${Number(m.price).toFixed(2)}</span></div>
+      ${m.description ? `<div class="dp-empty" style="text-align:left;padding:0 0 8px">${esc(m.description)}</div>` : ''}`).join('');
+  } catch { el.innerHTML = ''; }
+}
+
+        function closeDetails() {
+      document.getElementById('detailPanel').classList.remove('open');
+      abortRoutes();            // ← NEW
+      detailCafe = null;
+    }
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDetails(); });
+
+       function renderDetail() {
+      const c = detailCafe; if (!c) return;
+      const row = (k, v) => v ? `<div class="dp-row"><b>${k}</b><span>${v}</span></div>` : '';
+      
+      // FIX #12: Define the booleans FIRST
+      const hasWifi    = !!c.hasWifi;
+      const hasOutlet  = !!c.hasOutlet;
+      const hasAC      = !!c.hasAC;
+      const isStudy    = !!c.isStudyFriendly;
+
+      // Now it is safe to use them here
+      const fac = [hasWifi && 'Wi-Fi', hasOutlet && 'Power outlets', hasAC && 'Air Conditioned'].filter(Boolean).join(', ');     
+
+      let score = 0;
+      if (hasWifi)   score += 30;
+      if (hasOutlet) score += 30;
+      if (hasAC)     score += 20;
+      if (isStudy)   score += 20;
+      
+      const isFav = myFavoriteIds.has(c.id);
+
+      document.getElementById('dpTop').innerHTML = `
+        <div class="dp-cover">
+          <img src="${esc(c.imageUrl || PLACEHOLDER)}" alt="${esc(c.name)}" onerror="this.src=PLACEHOLDER">
+          <button class="dp-close" onclick="closeDetails()" aria-label="Close">&times;</button>
+        </div>
+        <div class="dp-body">
+          <div class="dp-title">${esc(c.name)}</div>
+          <div class="dp-rate"><b style="color:var(--espresso)">${ratingText(c)}</b><span class="stars">${stars(c.rating)}</span><span>(${c.reviewCount || 0} reviews)</span></div>
+          <div class="dp-meta">${esc(c.category || 'Coffee Shop')} · ${c.isOpen ? '<span class="badge open">Open Now</span>' : '<span class="badge closed">Closed</span>'}</div>
+          
+          <div class="workspace-score">
+            <span>Workspace Suitability</span>
+            <b>${score}/100</b>
+          </div>
+
+          <div class="dp-actions">
+            <button class="primary" onclick="navigateTo(${c.id})">Directions</button>
+            <button onclick="toggleFavorite(${c.id})" style="${isFav ? 'color:var(--danger); border-color:rgba(217,74,58,0.3);' : ''}">
+              ${isFav ? 'Favorited' : 'Favorite'}
+            </button>
+            <button onclick="focusReviewForm()">Review</button>
+          </div>
+          
+          <div id="dpDistance"></div>
+                    ${row('Facilities', esc(fac) || 'None listed')}
+          ${row('About', esc(c.about))}
+        </div>`;
+        renderDistanceCard();
+    }
+
+    // Routing: FOSSGIS-hosted OSRM, which runs a separate pedestrian and car engine.
+// (router.project-osrm.org is car-only, so its "walking" time would really be driving.)
+const ROUTE_SERVICES = {
+  walk:  'https://routing.openstreetmap.de/routed-foot/route/v1/driving/',
+  drive: 'https://routing.openstreetmap.de/routed-car/route/v1/driving/'
+};
+const ROUTE_TIMEOUT_MS = 10000;
+let geoStatus = 'off';   // off | pending | active | denied | unavailable
+let distState = { cafeId: null, key: null, walk: { s: 'idle' }, drive: { s: 'idle' } };
+let routeAbort = null, routeTimer = null;
+const routeCache = new Map();
+
+const IC_PIN  = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 1 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.5"/></svg>';
+const IC_WALK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0Z"/><path d="M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0Z"/><path d="M16 17h4"/><path d="M4 13h4"/></svg>';
+const IC_CAR  = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/></svg>';
+
+const fmtMins = sec => {
+  const m = Math.max(1, Math.round(sec / 60));
+  if (m < 60) return `${m} min`;
+  const h = Math.floor(m / 60), r = m % 60;
+  return r ? `${h} h ${r} min` : `${h} h`;
+};
+const fmtRouteKm = meters => meters < 1000 ? `${Math.round(meters)} m` : `${(meters / 1000).toFixed(1)} km`;
+
+function abortRoutes() {
+  clearTimeout(routeTimer);
+  if (routeAbort) { routeAbort.abort(); routeAbort = null; }
+}
+
+function resetDistanceFor(c) {
+  abortRoutes();
+  distState = { cafeId: c.id, key: null,
+    walk: { s: hasFix ? 'loading' : 'idle' }, drive: { s: hasFix ? 'loading' : 'idle' } };
+}
+
+async function fetchRoute(base, from, to, outerSignal) {
+  const inner = new AbortController();
+  const onOuterAbort = () => inner.abort();
+  outerSignal.addEventListener('abort', onOuterAbort);
+  const timer = setTimeout(() => inner.abort(), ROUTE_TIMEOUT_MS);
+  try {
+    // OSRM expects longitude,latitude order
+    const url = `${base}${from[1]},${from[0]};${to[1]},${to[0]}?overview=false&alternatives=false&steps=false`;
+    const res = await fetch(url, { signal: inner.signal });
+    const data = await res.json().catch(() => null);
+    if (!data) throw new Error('bad response');
+    if (data.code !== 'Ok' || !data.routes || !data.routes.length) throw new Error(data.code || 'no route');
+    const r = data.routes[0];
+    if (!Number.isFinite(r.distance) || !Number.isFinite(r.duration)) throw new Error('bad route');
+    return { distance: r.distance, duration: r.duration };
+  } catch (e) {
+    if (outerSignal.aborted) { const a = new Error('aborted'); a.aborted = true; throw a; }
+    throw e;
+  } finally {
+    clearTimeout(timer);
+    outerSignal.removeEventListener('abort', onOuterAbort);
+  }
+}
+
+async function loadRoutes(c, key) {
+  abortRoutes();
+  const ctrl = new AbortController();
+  routeAbort = ctrl;
+  distState.key = key;
+  const from = [currentUserLat, currentUserLon], to = [c.lat, c.lon];
+
+  const run = async (kind) => {
+    let result;
+    try {
+      result = { s: 'ok', ...(await fetchRoute(ROUTE_SERVICES[kind], from, to, ctrl.signal)) };
+    } catch (e) {
+      if (e.aborted) return;
+      result = { s: 'error', msg: e.message === 'NoRoute' ? 'No route found' : 'Unavailable' };
+    }
+    if (routeAbort !== ctrl || !detailCafe || detailCafe.id !== c.id) return;   // stale
+    distState[kind] = result;
+    renderDistanceCard();
+  };
+  await Promise.all([run('walk'), run('drive')]);
+
+  if (routeAbort === ctrl && distState.walk.s === 'ok' && distState.drive.s === 'ok') {
+    if (routeCache.size >= 50) routeCache.delete(routeCache.keys().next().value);
+    routeCache.set(key, { walk: distState.walk, drive: distState.drive });
+  }
+}
+
+// Called when the selected cafe changes or the user has moved. Only re-queries the
+// routing service when the cafe changed or the user moved roughly 100 m or more.
+function scheduleRoutes(immediate = false) {
+  clearTimeout(routeTimer);
+  const c = detailCafe;
+  if (!c || !hasFix) return;
+  const key = `${c.id}|${currentUserLat.toFixed(3)},${currentUserLon.toFixed(3)}`;
+  if (distState.cafeId === c.id && distState.key === key) return;
+
+  const cached = routeCache.get(key);
+  if (cached) {
+    abortRoutes();
+    distState = { cafeId: c.id, key, walk: cached.walk, drive: cached.drive };
+    renderDistanceCard();
+    return;
+  }
+  const sameCafe = distState.cafeId === c.id;
+  if (!sameCafe) distState = { cafeId: c.id, key: null, walk: { s: 'loading' }, drive: { s: 'loading' } };
+  else ['walk', 'drive'].forEach(k => { if (distState[k].s !== 'ok') distState[k] = { s: 'loading' }; });
+  renderDistanceCard();
+  routeTimer = setTimeout(() => loadRoutes(c, key), immediate || !sameCafe ? 0 : 800);
+}
+
+function retryRoutes() {
+  if (!hasFix || !detailCafe) { startTrackingGPS(); return; }
+  routeCache.clear();
+  distState.key = null;
+  scheduleRoutes(true);
+}
+
+function renderDistanceCard() {
+  const host = document.getElementById('dpDistance'), c = detailCafe;
+  if (!host || !c) return;
+
+  const direct = hasFix ? haversineDistance(currentUserLat, currentUserLon, c.lat, c.lon) : NaN;
+  const na = t => `<span class="dc-na">${t}</span>`;
+  const routeVal = r => {
+    if (!hasFix) return na('—');
+    if (r.s === 'ok') return `${fmtRouteKm(r.distance)} · ${fmtMins(r.duration)}`;
+    if (r.s === 'error') return na(esc(r.msg || 'Unavailable'));
+    return '<span class="dc-skel" role="status" aria-label="Calculating route"></span>';
+  };
+  const row = (ic, cls, label, sub, val) =>
+    `<div class="dc-row"><span class="dc-ic ${cls}">${ic}</span><div class="dc-txt"><b>${label}</b><span>${sub}</span></div><div class="dc-val">${val}</div></div>`;
+
+  let foot = '', warn = false;
+  if (!hasFix) {
+    if (geoStatus === 'pending')          foot = 'Finding your location…';
+    else if (geoStatus === 'denied')      { foot = `Location access is blocked. Allow it in your browser's site settings, then retry. <button class="dc-btn" onclick="startTrackingGPS()">Retry</button>`; warn = true; }
+    else if (geoStatus === 'unavailable') { foot = `Couldn't determine your location. <button class="dc-btn" onclick="startTrackingGPS()">Try again</button>`; warn = true; }
+    else                                  foot = `<button class="dc-btn" onclick="startTrackingGPS()">Enable location</button> to see distances from you.`;
+  } else if (distState.walk.s === 'error' || distState.drive.s === 'error') {
+    foot = `Some routes couldn't be calculated right now. <button class="dc-btn" onclick="retryRoutes()">Retry</button>`; warn = true;
+  } else if (distState.walk.s === 'ok' && distState.drive.s === 'ok') {
+    foot = 'Estimates from OpenStreetMap routing.';
+  }
+
+  const busy = hasFix && (distState.walk.s === 'loading' || distState.drive.s === 'loading');
+  host.innerHTML = `
+    <div class="dist-card" role="region" aria-label="Distance to ${esc(c.name)}" aria-busy="${busy}">
+      <h3>Distance to ${esc(c.name)}</h3>
+      ${row(IC_PIN,  'pin',  'Direct distance', 'Haversine calculation', hasFix ? esc(fmtDist(direct)) : na('—'))}
+      ${row(IC_WALK, 'walk', 'Walking',         'Pedestrian route',      routeVal(distState.walk))}
+      ${row(IC_CAR,  'car',  'Driving',         'Road route',            routeVal(distState.drive))}
+      ${foot ? `<div class="dc-foot${warn ? ' warn' : ''}">${foot}</div>` : ''}
+    </div>`;
+}
+
+    function focusReviewForm() {
+      document.getElementById('rvForm')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      document.getElementById('rvText')?.focus({ preventScroll: true });
+    }
+
+   async function loadReviews() {
+  const c = detailCafe; if (!c) return;
+  const requestedId = c.id;
+  try {
+    const res = await fetch(`${API_BASE}/api/cafes/${requestedId}/reviews?sort=${reviewSort}`, { credentials: 'include' });
+    if (!res.ok) return;
+    const d = await res.json();
+    if (!detailCafe || detailCafe.id !== requestedId) return; // stale
+    renderReviews(d);
+  } catch {
+    if (detailCafe && detailCafe.id === requestedId) {
+      document.getElementById('dpReviews').innerHTML = '<div class="dp-empty">Reviews could not be loaded.</div>';
+    }
+  }
+}
+
+    function reviewHtml(r) {
+      const date = new Date(r.createdAt).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+      return `<div class="rv-item">
+        <div class="rv-head"><div class="avatar">${esc((r.userName || '?').trim().charAt(0).toUpperCase())}</div>
+        <div><b>${esc(r.userName || 'Anonymous')}${r.mine ? ' (you)' : ''}</b><small>${date}</small></div></div>
+        <div class="stars">${stars(r.rating)}</div>
+        ${r.comment ? `<div class="rv-text">${esc(r.comment)}</div>` : ''}
+      </div>`;
+    }
+
+    function renderReviews(d) {
+      const s = d.summary;
+      myReview = d.reviews.find(r => r.mine) || null;
+      pickStars = myReview ? myReview.rating : 0;
+      const bars = [5, 4, 3, 2, 1].map(n => {
+        const k = s.distribution[n] || 0, pct = s.total ? Math.round(k * 100 / s.total) : 0;
+        return `<div class="rv-bar"><span>${n}</span><i><span style="width:${pct}%"></span></i><span>${k}</span></div>`;
+      }).join('');
+      const opt = (v, t) => `<option value="${v}" ${reviewSort === v ? 'selected' : ''}>${t}</option>`;
+      
+      document.getElementById('dpReviews').innerHTML = `
+        <div class="dp-h">Reviews
+          ${s.total ? `<select class="sort-select" onchange="reviewSort=this.value; loadReviews()">${opt('relevant', 'Most relevant')}${opt('newest', 'Newest')}${opt('highest', 'Highest')}${opt('lowest', 'Lowest')}</select>` : ''}
+        </div>
+        ${s.total ? `<div class="rv-sum"><div><div class="rv-big">${s.average.toFixed(1)}</div><div class="stars">${stars(s.average)}</div><small style="color:var(--muted)">${s.total} reviews</small></div><div class="rv-bars">${bars}</div></div>` : ''}
+        ${d.reviews.length ? d.reviews.map(reviewHtml).join('') : '<div class="dp-empty">Be the first to review this cafe!</div>'}
+        <div class="rv-form" id="rvForm">
+          <b>${myReview ? 'Your review' : 'Write a review'}</b>
+          <div class="star-pick" id="starPick">${[1, 2, 3, 4, 5].map(n => `<button type="button" onclick="setStars(${n})" class="${n <= pickStars ? 'on' : ''}">★</button>`).join('')}</div>
+          <textarea id="rvText" maxlength="1000" placeholder="Share your experience (optional)">${esc(myReview ? myReview.comment : '')}</textarea>
+          <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:10px;">
+            ${myReview ? '<button class="btn-cancel" onclick="deleteReview()">Delete</button>' : ''}
+            <button class="btn-save" id="rvSubmit" onclick="submitReview()">${myReview ? 'Update' : 'Submit'}</button>
+          </div>
+        </div>`;
+    }
+
+    function setStars(n) {
+      pickStars = n;
+      document.querySelectorAll('#starPick button').forEach((b, i) => b.classList.toggle('on', i < n));
+    }
+
+    async function reviewRequest(method, path, body, okMsg) {
+  const c = detailCafe; if (!c) return;
+  const btn = document.getElementById('rvSubmit');
+  if (btn) btn.disabled = true;
+  try {
+    const init = { method, credentials: 'include' };
+    if (body !== undefined) {
+      init.headers = { 'Content-Type': 'application/json' };
+      init.body = body;
+    }
+    const res = await fetch(`${API_BASE}/api/cafes/${c.id}/reviews${path}`, init);
+    const t = await res.text();
+    if (!res.ok) { showToast(t || 'Something went wrong.', true); return; }
+    showToast(okMsg); loadReviews(); refreshCafe(c.id);
+  } catch {
+    showToast('Could not reach the server.', true);
+  } finally {
+    const b = document.getElementById('rvSubmit');
+    if (b) b.disabled = false;
+  }
+}
+
+    function submitReview() {
+      if (!pickStars) { showToast('Please select a star rating.', true); return; }
+      document.getElementById('rvSubmit').disabled = true;
+      const body = JSON.stringify({ rating: pickStars, comment: document.getElementById('rvText').value });
+      if (myReview) reviewRequest('PUT', '/mine', body, 'Review updated.');
+      else reviewRequest('POST', '', body, 'Thanks for your review!');
+    }
+
+    function deleteReview() {
+      if (confirm('Delete your review?')) reviewRequest('DELETE', '/mine', undefined, 'Review deleted.');
+    }
+
+   async function refreshCafe(id) {
+  try {
+    const res = await fetch(`${API_BASE}/api/cafes/${id}`);
+    if (res.ok) {
+      const fresh = await res.json();
+      // FIX #7: only compute distance when we actually have a GPS fix
+      fresh.distance = hasFix
+        ? haversineDistance(currentUserLat, currentUserLon, fresh.lat, fresh.lon)
+        : NaN;
+      const i = allCafesData.findIndex(c => c.id === id);
+      if (i >= 0) allCafesData[i] = fresh;
+      cafeCache[id] = fresh;
+      if (detailCafe && detailCafe.id === id) { detailCafe = fresh; renderDetail(); }
+      applyFilters();
+    }
+  } catch {}
+}
+
+    // ==========================================
+    // 10. ADD CAFE & ROUTING
+    // ==========================================
+        let navRequestId = 0;
+
+    function clearRoute() {
+      navRequestId++;                       // cancels any route request still in flight
+      if (routingLine) { map.removeLayer(routingLine); routingLine = null; }
+    }
+
+    const NAV_PROFILES = {
+  car:  { label: 'Drive',      zoom: 17, url: 'https://routing.openstreetmap.de/routed-car/route/v1/driving/' },
+  moto: { label: 'Motorcycle', zoom: 17, url: 'https://routing.openstreetmap.de/routed-car/route/v1/driving/' }, // car roads: no motorcycle profile exists
+  bike: { label: 'Cycle',      zoom: 18, url: 'https://routing.openstreetmap.de/routed-bike/route/v1/driving/' },
+  foot: { label: 'Walk',       zoom: 18, url: 'https://routing.openstreetmap.de/routed-foot/route/v1/driving/' }
+};
+let navState = { dest: null, mode: 'car', route: null, pts: [], steps: [], stepIdx: 0, guiding: false, lastReroute: 0 };
+let simTimer = null;
+
+function stepText(s) {
+  const t = s.maneuver.type, mod = s.maneuver.modifier || '', road = s.name ? ` onto ${s.name}` : '';
+  if (t === 'arrive') return 'Arrive at destination';
+  if (t === 'depart') return s.name ? `Head out on ${s.name}` : 'Start moving';
+  if (t === 'roundabout' || t === 'rotary') return `Take exit ${s.maneuver.exit || ''} at the roundabout`.replace('  ', ' ');
+  if (mod === 'straight' || t === 'continue') return `Continue straight${s.name ? ' on ' + s.name : ''}`;
+  if (mod === 'uturn') return 'Make a U-turn';
+  return `Turn ${mod}${road}`.replace('  ', ' ');
+}
+
+// distance (m) from a point to the route line
+function distToRouteM(lat, lon, pts) {
+  if (pts.length < 2) return Infinity;
+  const m = 111320, k = Math.cos(lat * Math.PI / 180);
+  let best = Infinity;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const ax = (pts[i][1] - lon) * k * m,     ay = (pts[i][0] - lat) * m;
+    const bx = (pts[i + 1][1] - lon) * k * m, by = (pts[i + 1][0] - lat) * m;
+    const dx = bx - ax, dy = by - ay, len = dx * dx + dy * dy;
+    let t = len ? -(ax * dx + ay * dy) / len : 0;
+    t = Math.max(0, Math.min(1, t));
+    best = Math.min(best, Math.hypot(ax + t * dx, ay + t * dy));
+  }
+  return best;
+}
+
+function markNavMode() {
+  document.querySelectorAll('#navModes button').forEach(b => b.classList.toggle('active', b.dataset.mode === navState.mode));
+}
+
+// Called by the Directions buttons (via navigateTo)
+async function startNavigation(cafeName, targetLat, targetLon) {
+  if (watchId === null) { showToast("Enable location tracking to get directions.", true); return; }
+  if (!hasFix || !Number.isFinite(currentUserLat) || !Number.isFinite(currentUserLon)) {
+    showToast("Still finding your location. Try again in a moment.", true); return;
+  }
+  if (!Number.isFinite(targetLat) || !Number.isFinite(targetLon)) {
+    showToast("Invalid coordinates for routing.", true); return;
+  }
+  map.closePopup();
+  stopSim();
+  navState.guiding = false;
+  navState.dest = { name: cafeName, lat: targetLat, lon: targetLon };
+  document.getElementById('navDest').innerText = cafeName;
+  document.getElementById('navPreview').style.display = 'block';
+  document.getElementById('navGuide').style.display = 'none';
+  document.getElementById('navPanel').style.display = 'block';
+  markNavMode();
+  await drawNavRoute();
+}
+
+async function drawNavRoute() {
+  const d = navState.dest; if (!d) return;
+  clearRoute();
+  const my = navRequestId;
+  const from = [currentUserLat, currentUserLon];
+  const startBtn = document.getElementById('navStartBtn');
+  startBtn.disabled = true;
+  document.getElementById('navSummary').innerText = 'Finding route…';
+  try {
+    const url = `${NAV_PROFILES[navState.mode].url}${from[1]},${from[0]};${d.lon},${d.lat}?overview=full&geometries=geojson&steps=true`;
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 10000);
+    const res = await fetch(url, { signal: ctrl.signal });
+    clearTimeout(timer);
+    const data = await res.json();
+    if (my !== navRequestId) return;
+    if (data.code !== 'Ok' || !data.routes || !data.routes.length) throw new Error('no route');
+
+    const r = data.routes[0];
+    navState.route = r;
+    navState.pts = r.geometry.coordinates.map(([lon, lat]) => [lat, lon]);
+    navState.steps = r.legs[0].steps;
+    navState.stepIdx = 0;
+    routingLine = L.polyline(navState.pts, { color: '#C87942', weight: 5, opacity: 0.9 }).addTo(map);
+    if (!navState.guiding) map.fitBounds(routingLine.getBounds(), { padding: [60, 60] });
+
+    const p = NAV_PROFILES[navState.mode];
+    document.getElementById('navSummary').innerText =
+      `${p.label}: ${fmtDist(r.distance / 1000)} · ${fmtMins(r.duration)}${navState.mode === 'moto' ? ' (car roads)' : ''}`;
+    startBtn.disabled = false;
+  } catch {
+    if (my !== navRequestId) return;
+    navState.pts = []; navState.steps = [];
+    routingLine = L.polyline([from, [d.lat, d.lon]], { color: '#C87942', weight: 4, opacity: 0.9, dashArray: '8 8' }).addTo(map);
+    if (!navState.guiding) map.fitBounds(routingLine.getBounds(), { padding: [60, 60] });
+    document.getElementById('navSummary').innerText = 'Road route unavailable (straight line shown)';
+  }
+}
+
+function setNavMode(m) {
+  navState.mode = m;
+  markNavMode();
+  if (navState.dest) drawNavRoute();
+}
+
+function beginGuidance() {
+  if (!navState.dest || !navState.steps.length) return;
+  navState.guiding = true;
+  navState.stepIdx = 0;
+  if (detailCafe) closeDetails();
+  document.getElementById('navPreview').style.display = 'none';
+  document.getElementById('navGuide').style.display = 'block';
+  map.setView([currentUserLat, currentUserLon], NAV_PROFILES[navState.mode].zoom);
+  onNavPosition();
+}
+
+function cancelNavigation() {
+  stopSim();
+  navState.guiding = false;
+  navState.dest = null; navState.pts = []; navState.steps = [];
+  clearRoute();
+  document.getElementById('navPanel').style.display = 'none';
+  document.getElementById('navPreview').style.display = 'block';
+  document.getElementById('navGuide').style.display = 'none';
+}
+
+// Runs on every GPS update while guiding
+function onNavPosition() {
+  const n = navState;
+  if (!n.guiding || !n.dest) return;
+  const me = [currentUserLat, currentUserLon];
+  map.panTo(me, { animate: true });
+
+  if (map.distance(me, [n.dest.lat, n.dest.lon]) < 30) {
+    showToast(`You have arrived at ${n.dest.name}!`);
+    cancelNavigation();
+    return;
+  }
+  if (!n.steps.length) return;
+
+  // Step i's maneuver happens at the START of step i, so the upcoming turn is steps[i+1]
+  if (n.stepIdx < n.steps.length - 2) {
+    const [lo, la] = n.steps[n.stepIdx + 1].maneuver.location;
+    if (map.distance(me, [la, lo]) < 25) n.stepIdx++;
+  }
+  const next = n.steps[n.stepIdx + 1];
+  if (!next) return;
+  const [nlon, nlat] = next.maneuver.location;
+  const dNext = map.distance(me, [nlat, nlon]);
+  let rem = dNext;
+  for (let j = n.stepIdx + 1; j < n.steps.length; j++) rem += n.steps[j].distance;
+  const secs = rem * (n.route.duration / (n.route.distance || 1));
+
+  document.getElementById('navInstr').innerText = stepText(next);
+  document.getElementById('navSub').innerText =
+    `in ${fmtDist(dNext / 1000)} · ${fmtDist(rem / 1000)} left · ${fmtMins(secs)}`;
+
+  // Off route? Re-route (at most once every 10 s)
+  if (distToRouteM(me[0], me[1], n.pts) > 50 && Date.now() - n.lastReroute > 10000) {
+    n.lastReroute = Date.now();
+    showToast('Rerouting…');
+    drawNavRoute();
+  }
+}
+
+// Testing helper: fakes GPS movement along the route (remove before production)
+function stopSim() { clearInterval(simTimer); simTimer = null; }
+function simulateNav() {
+  if (!navState.pts.length) return;
+  const pts = navState.pts;
+  beginGuidance();
+  const stride = Math.max(1, Math.floor(pts.length / 150));
+  let i = 0;
+  simTimer = setInterval(() => {
+    i += stride;
+    if (i >= pts.length) { stopSim(); return; }
+    currentUserLat = pts[i][0]; currentUserLon = pts[i][1];
+    if (userMarker) userMarker.setLatLng([currentUserLat, currentUserLon]);
+    onNavPosition();
+  }, 400);
+}
+
+ async function addNewCafe() {
+  const name = document.getElementById('newCafeName').value.trim();
+  const lat = parseFloat(document.getElementById('newCafeLat').value);
+  const lon = parseFloat(document.getElementById('newCafeLon').value);
+  const image = document.getElementById('newCafeImage').value.trim();
+  const rating = parseFloat(document.getElementById('newCafeRating').value) || 0;
+  const reviews = parseInt(document.getElementById('newCafeReviews').value) || 0;
+  const about = document.getElementById('newCafeAbout').value.trim();
+  const hasWifi = document.getElementById('newCafeWifi').checked;
+  const hasOutlet = document.getElementById('newCafeOutlet').checked;
+  const isOpen = document.getElementById('newCafeOpen').checked;
+
+  if (!name || !Number.isFinite(lat) || !Number.isFinite(lon)) {
+    showToast("Name, latitude and longitude are required.", true); return;
+  }
+  if (Math.abs(lat) > 90 || Math.abs(lon) > 180) {
+    showToast("Latitude must be in [-90,90] and longitude in [-180,180].", true); return;
+  }
+
+  const btn = document.getElementById('saveCafeBtn');
+  btn.disabled = true; btn.innerText = "Saving...";
+
+  try {
+    // FIX #5: credentials:'include' so the session is sent
+    const res = await fetch(`${API_BASE}/api/add`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, lat, lon, hasWifi, hasOutlet, isOpen,
+                             imageUrl: image || null, rating, reviewCount: reviews, about })
+    });
+    const msg = await res.text();
+    if (!res.ok) { showToast(msg || 'Failed to save cafe.', true); return; }
+
+    closeModal();
+    showToast("Cafe added successfully!");
+    // FIX #10: reset every field, including checkboxes
+    ['newCafeName','newCafeLat','newCafeLon','newCafeImage','newCafeRating','newCafeReviews','newCafeAbout']
+      .forEach(id => document.getElementById(id).value = '');
+    document.getElementById('newCafeWifi').checked = false;
+    document.getElementById('newCafeOutlet').checked = false;
+    document.getElementById('newCafeOpen').checked = true;
+    fetchCafes();
+  } catch {
+    showToast("Failed to save cafe.", true);
+  } finally {
+    btn.disabled = false; btn.innerText = "Save Cafe";
+  }
+}
+  
+  </script>
+</body>
+</html>

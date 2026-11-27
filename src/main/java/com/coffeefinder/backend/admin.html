@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Admin Dashboard · Cafe Finder</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root { --espresso: #392823; --caramel: #C87942; --cream: #F7F5F1; --surface: #FFF; --border: #E7E1DB; --danger: #DC5656; --success: #269B65; }
+    body { margin: 0; font-family: 'Inter', sans-serif; background: var(--cream); color: var(--espresso); display: flex; height: 100vh; }
+    
+    .sidebar { width: 260px; background: var(--espresso); color: white; padding: 24px; }
+    .logo { font-size: 20px; font-weight: 700; margin-bottom: 40px; color: var(--caramel); }
+    .nav-item { padding: 12px 16px; border-radius: 8px; font-size: 14px; font-weight: 500; cursor: pointer; margin-bottom: 8px; color: #ccc; }
+    .nav-item.active { background: rgba(255,255,255,0.1); color: white; }
+    
+    .main { flex: 1; padding: 32px; overflow-y: auto; }
+    .header { margin-bottom: 32px; }
+    .header h1 { font-size: 24px; margin: 0; }
+    
+    /* Data Table */
+    .table-card { background: var(--surface); border-radius: 16px; border: 1px solid var(--border); overflow: hidden; }
+    table { width: 100%; border-collapse: collapse; text-align: left; }
+    th { background: var(--cream); padding: 16px; font-size: 12px; text-transform: uppercase; color: #888; border-bottom: 1px solid var(--border); }
+    td { padding: 16px; border-bottom: 1px solid var(--border); font-size: 14px; }
+    
+    .badge { padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: 600; }
+    .badge.pending { background: rgba(200,121,66,0.1); color: var(--caramel); }
+    
+    .btn-approve { background: var(--success); color: white; border: none; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-weight: 600; margin-right: 8px; }
+    .btn-reject { background: var(--danger); color: white; border: none; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-weight: 600; }
+  </style>
+</head>
+<body>
+
+  <div class="sidebar">
+    <div class="logo">Cafe Finder <span style="font-size:12px; color:#888;">ADMIN</span></div>
+    <div class="nav-item active">Overview</div>
+    <div class="nav-item">Pending Approvals</div>
+    <div class="nav-item">All Cafes</div>
+    <div class="nav-item">User Management</div>
+  </div>
+
+  <div class="main">
+    <div class="header">
+      <h1>Pending Cafe Approvals</h1>
+      <p style="color:#666; font-size:14px;">Review and approve new cafe submissions from owners.</p>
+    </div>
+
+    <div class="table-card">
+      <table>
+        <thead>
+          <tr>
+            <th>Cafe Name</th>
+            <th>Owner</th>
+            <th>Date Submitted</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="pendingTableBody">
+          <!-- Populated via JavaScript -->
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    // Mock data (In the final version, we will fetch this from /api/admin/pending-cafes)
+    const pendingCafes = [
+      { id: 1, name: "Kapehan sa Panabo", owner: "owner@cafe.com", date: "2026-11-23", status: "Pending" },
+      { id: 2, name: "Brew & Bites", owner: "owner@cafe.com", date: "2026-11-24", status: "Pending" }
+    ];
+
+    const tbody = document.getElementById('pendingTableBody');
+    pendingCafes.forEach(cafe => {
+      tbody.innerHTML += `
+        <tr>
+          <td><b>${cafe.name}</b></td>
+          <td>${cafe.owner}</td>
+          <td>${cafe.date}</td>
+          <td><span class="badge pending">${cafe.status}</span></td>
+          <td>
+            <button class="btn-approve" onclick="alert('Cafe ${cafe.name} approved!')">Approve</button>
+            <button class="btn-reject" onclick="alert('Cafe ${cafe.name} rejected!')">Reject</button>
+          </td>
+        </tr>
+      `;
+    });
+  </script>
+</body>
+</html>

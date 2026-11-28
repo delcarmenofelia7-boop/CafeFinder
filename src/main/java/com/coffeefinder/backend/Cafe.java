@@ -27,8 +27,8 @@ public class Cafe {
 
     public boolean hasWifi;
     public boolean hasOutlet;
-    public boolean hasAC;          // NEW
-    public boolean isStudyFriendly; // NEW
+    public boolean hasAC;
+    public boolean isStudyFriendly;
 
     public String imageUrl;
     public double rating;
@@ -42,10 +42,11 @@ public class Cafe {
     public String phone;
     public String category = "Coffee Shop";
     public String openingHours;
-    
-    // NEW SaaS Fields
-    public String ownerEmail; // Links to User.email
-    public boolean isVerified = false; // Admin approval
+
+    // Admin-managed owner details (there is no owner login anymore)
+    public String ownerName;
+    public String ownerEmail;
+    public boolean isVerified = false;
 
     public Cafe() {}
 

@@ -24,10 +24,18 @@ public class CafeDataInitializer implements CommandLineRunner {
 
     @Override
     public void run(String... args) {
+        // The owner role was removed: delete the old owner account (and its link on cafes) if it still exists
+        userRepository.findByEmail("owner@cafe.com").ifPresent(userRepository::delete);
+        for (Cafe old : cafeRepository.findAll()) {
+            if ("owner@cafe.com".equals(old.ownerEmail)) {
+                old.ownerEmail = null;
+                cafeRepository.save(old);
+            }
+        }
+
         if (userRepository.count() == 0) {
-            userRepository.save(new User("Admin User", "admin@cafe.com", passwordEncoder.encode("admin123"), "ADMIN"));
-            userRepository.save(new User("Cafe Owner", "owner@cafe.com", passwordEncoder.encode("owner123"), "CAFE_OWNER"));
-            userRepository.save(new User("Customer",   "customer@cafe.com", passwordEncoder.encode("cust123"), "CUSTOMER"));
+            userRepository.save(new User("Admin User", "admin@cafe.com",
+            passwordEncoder.encode(System.getenv().getOrDefault("ADMIN_PASSWORD", "admin123")), "ADMIN"));
             System.out.println("Seeded default users.");
         }
 
@@ -36,8 +44,6 @@ public class CafeDataInitializer implements CommandLineRunner {
             System.out.println("Inserted fresh starter cafes (3 verified + 1 pending).");
         }
 
-        // NEW: add the real Panabo cafes. A cafe is only added if no cafe with the
-        // same name exists yet, so restarting the app will not create duplicates.
         List<Cafe> existing = cafeRepository.findAll();
         for (Cafe c : panaboCafes()) {
             boolean exists = existing.stream().anyMatch(x -> c.name.equals(x.name));
@@ -52,7 +58,6 @@ public class CafeDataInitializer implements CommandLineRunner {
         }
     }
 
-    /** Demo menu items so the menu feature has something to show. */
     private void seedMenus() {
         for (Cafe c : cafeRepository.findAll()) {
             if ("Cafe De Panabo".equals(c.name)) {
@@ -79,10 +84,6 @@ public class CafeDataInitializer implements CommandLineRunner {
         menuItemRepository.save(m);
     }
 
-    // NEW: helper so each cafe below is short.
-    // Constructor order in Cafe.java: name, lat, lon, hasWifi, hasOutlet, imageUrl, rating, isOpen, reviewCount, about
-    // hasWifi / hasOutlet: true only where the group has confirmed it (1998 Cafe).
-    // Others are false because Google Maps doesn't show them. Change to true once confirmed.
     private Cafe makeCafe(String name, boolean hasWifi, boolean hasOutlet, double lat, double lon, double rating, int reviews, String about,
                           String address, String phone, String openingHours) {
         Cafe c = new Cafe(name, lat, lon, hasWifi, hasOutlet,
@@ -91,12 +92,11 @@ public class CafeDataInitializer implements CommandLineRunner {
         c.address = address;
         c.phone = phone;               // null when unknown
         c.openingHours = openingHours; // closing time as seen on Google Maps
-        c.ownerEmail = "owner@cafe.com";
         c.isVerified = true;
         return c;
     }
 
-    // NEW: cafes in Panabo
+    // NEW: real cafes in Panabo
     // (name, hasWifi, hasOutlet, lat, lon, rating, reviews, about, address, phone, openingHours)
     private List<Cafe> panaboCafes() {
         return List.of(
@@ -137,7 +137,6 @@ public class CafeDataInitializer implements CommandLineRunner {
             makeCafe("Cyntful Sweets Cafe", false, false, 7.30469, 125.67581, 4.8, 4,
                 "Cafe on Quirino St, New Visayas, Panabo. Dine-in, takeout and delivery.",
                 "Quirino St, New Visayas, Panabo, 8105 Davao del Norte", null, "Closes 10 PM"),
-            // Annex: no Plus Code was shown, so these coordinates are estimated from nearby cafes (about 30 m)
             makeCafe("Annex Coffee Roaster", false, false, 7.3020, 125.6798, 4.7, 9,
                 "Coffee roaster and coffee shop on Lauron Street, Brgy. Gredu, Panabo. Dine-in, drive-through and delivery.",
                 "Lauron Street, Brgy. Gredu, Panabo, 8105 Davao del Norte", "0976 053 4528", "Closes 8 PM"),
@@ -147,7 +146,6 @@ public class CafeDataInitializer implements CommandLineRunner {
         );
     }
 
-    // NEW: sets a different category (the default in Cafe.java is "Coffee Shop")
     private Cafe withCategory(Cafe c, String category) {
         c.category = category;
         return c;
@@ -157,7 +155,6 @@ public class CafeDataInitializer implements CommandLineRunner {
         Cafe c1 = new Cafe("Cafe De Panabo", 7.3080, 125.6847, true, true,
             "https://images.unsplash.com/photo-1554118811-1e0d58224f24?w=400&q=80", 4.8, true, 412,
             "Cozy local spot known for its artisan coffee and relaxing ambiance.");
-        c1.ownerEmail = "owner@cafe.com";
         c1.isVerified = true;
         c1.hasAC = true;
         c1.isStudyFriendly = true;
@@ -165,31 +162,21 @@ public class CafeDataInitializer implements CommandLineRunner {
         Cafe c2 = new Cafe("Brew & Bites", 7.3125, 125.6890, true, true,
             "https://images.unsplash.com/photo-1497935586351-b67a49e012bf?w=400&q=80", 4.5, true, 287,
             "Great place for brunch, pastries, and catching up with friends.");
-        c2.ownerEmail = "owner@cafe.com";
         c2.isVerified = true;
         c2.hasAC = true;
 
         Cafe c3 = new Cafe("Highlands Coffee", 7.3010, 125.6780, false, true,
             "https://images.unsplash.com/photo-1509042239860-f550ce710b93?w=400&q=80", 4.2, false, 156,
             "Popular chain offering Vietnamese coffee and quick snacks.");
-        c3.ownerEmail = "owner@cafe.com";
         c3.isVerified = true;
 
         Cafe c4 = new Cafe("Local Beans", 7.3150, 125.6750, true, false,
             "https://images.unsplash.com/photo-1445116572660-236099ec97a0?w=400&q=80", 4.9, true, 634,
             "A quiet, minimalist cafe perfect for studying and remote work.");
-        c4.ownerEmail = "owner@cafe.com";
         c4.isVerified = true;
         c4.isStudyFriendly = true;
 
-        // Pending — owner submitted, admin must approve
-        Cafe pending = new Cafe("Roast & Co", 7.3055, 125.6810, true, false,
-            "https://images.unsplash.com/photo-1442512595331-e89e73853f31?w=400&q=80", 0.0, true, 0,
-            "Owner's newest cafe, awaiting admin approval.");
-        pending.ownerEmail = "owner@cafe.com";
-        pending.isVerified = false;
-        pending.isStudyFriendly = true;
 
-        return List.of(c1, c2, c3, c4, pending);
+        return List.of(c1, c2, c3, c4);
     }
 }

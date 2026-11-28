@@ -187,9 +187,6 @@ public class CoFFeController {
         return results;
     }
 
-    // --- OWNER-SUBMITTED CAFE CREATION ---
-
-    @PostMapping("/add")
     public ResponseEntity<String> addCafe(@RequestBody Cafe newCafe, HttpSession session) {
         String email = (String) session.getAttribute("userEmail");
         String role  = (String) session.getAttribute("userRole");

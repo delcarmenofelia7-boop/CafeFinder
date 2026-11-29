@@ -130,7 +130,7 @@
 
     <div class="main-content">
         <div id="dashboard-view" class="view-section active">
-            < class="header">
+            <div class="header">
                 <div>
                     <h1>Dashboard Overview</h1>
                     <p>Welcome back. Here is what's happening today.</p>
@@ -399,6 +399,11 @@
                 </tr>
             `).join('');
         }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            renderDashboard();
+            renderUsers();
+        });
 
         function openModal() {
             document.getElementById('addCafeModal').style.display = 'flex';

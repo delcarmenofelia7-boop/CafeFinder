@@ -600,16 +600,12 @@
         <div class="brand-text"><h1>Cafe Finder</h1><p>Discover your perfect workspace.</p></div>
       </div>
             <div class="header-actions" id="headerActionsContainer" style="display: flex; gap: 6px; align-items: center;">
+          <button class="btn-add-icon" id="customerProfileBtn" onclick="toggleCustomerProfile()" title="My Profile" style="display: none; place-items: center; background: var(--surface); border: 1px solid var(--border);">
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="var(--espresso)"><path d="M12,4A4,4 0 0,1 16,8A4,4 0 0,1 12,12A4,4 0 0,1 8,8A4,4 0 0,1 12,4M12,14C16.42,14 20,15.79 20,18V20H4V18C4,15.79 7.58,14 12,14Z"/></svg>
+</button>
                 <a href="admin.html" id="adminBtn" class="btn-add-icon" title="Admin Dashboard" style="display: none; place-items: center; text-decoration: none; background: var(--caramel-soft); color: var(--caramel); border-color: var(--caramel-glow);">
                     <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M12,4A4,4 0 0,1 16,8A4,4 0 0,1 12,12A4,4 0 0,1 8,8A4,4 0 0,1 12,4M12,14C16.42,14 20,15.79 20,18V20H4V18C4,15.79 7.58,14 12,14Z"/></svg>
                 </a>
-                
-                <button class="btn-add-icon" id="customerProfileBtn" onclick="toggleCustomerProfile()" title="My Profile" style="display: none; place-items: center; background: var(--surface); border: 1px solid var(--border);">
-                    <svg viewBox="0 0 24 24" width="18" height="18" fill="var(--espresso)"><path d="M12,4A4,4 0 0,1 16,8A4,4 0 0,1 12,12A4,4 0 0,1 8,8A4,4 0 0,1 12,4M12,14C16.42,14 20,15.79 20,18V20H4V18C4,15.79 7.58,14 12,14Z"/></svg>
-                </button>
-                
-                <button class="btn-logout" onclick="logout()" title="Log Out"><svg viewBox="0 0 24 24"><path d="M16,17V14H9V10H16V7L21,12L16,17M14,2A2,2 0 0,1 16,4V6H14V4H5V20H14V18H16V20A2,2 0 0,1 14,22H5A2,2 0 0,1 3,20V4A2,2 0 0,1 5,2H14Z"/></svg></button>        
-            </div>
 
     <div class="search-section">
       <div class="search-box">
@@ -762,6 +758,77 @@ const API_BASE = 'https://cafefinder-nzgc.onrender.com';
 
     let isLoginMode = true;
 
+    // ==========================================
+    // FINAL CLEAN AUTH & PROFILE LOGIC
+    // ==========================================
+    let recentSearches = JSON.parse(localStorage.getItem('cf_recentSearches')) || [];
+    let recentlyViewed = JSON.parse(localStorage.getItem('cf_recentlyViewed')) || [];
+
+    function toggleCustomerProfile() {
+        const panel = document.getElementById('customerProfilePanel');
+        if (panel.style.opacity === '1') {
+            panel.style.transform = 'translateX(-16px)';
+            panel.style.opacity = '0';
+            panel.style.pointerEvents = 'none';
+        } else {
+            panel.style.transform = 'none';
+            panel.style.opacity = '1';
+            panel.style.pointerEvents = 'auto';
+            renderCustomerProfile();
+        }
+    }
+
+    function addRecentSearch(query) {
+        if (!query || recentSearches.includes(query)) return;
+        recentSearches.unshift(query);
+        recentSearches = recentSearches.slice(0, 5);
+        localStorage.setItem('cf_recentSearches', JSON.stringify(recentSearches));
+    }
+
+    function addRecentlyViewed(cafeId) {
+        if (!cafeId || recentlyViewed.includes(cafeId)) return;
+        recentlyViewed.unshift(cafeId);
+        recentlyViewed = recentlyViewed.slice(0, 5);
+        localStorage.setItem('cf_recentlyViewed', JSON.stringify(recentlyViewed));
+    }
+
+    function renderCustomerProfile() {
+        const searchContainer = document.getElementById('recentSearchesList');
+        if (recentSearches.length === 0) {
+            searchContainer.innerHTML = '<span style="font-size: 13px; color: var(--muted);">No recent searches.</span>';
+        } else {
+            searchContainer.innerHTML = recentSearches.map(s => `
+                <span style="background: var(--cream); border: 1px solid var(--border); padding: 4px 10px; border-radius: 999px; font-size: 12px; cursor: pointer;" onclick="document.getElementById('searchInput').value='${s}'; searchCafe(); toggleCustomerProfile();">${s}</span>
+            `).join('');
+        }
+
+        const viewedContainer = document.getElementById('recentlyViewedList');
+        const viewedCafes = recentlyViewed.map(id => cafeCache[id]).filter(Boolean);
+        if (viewedCafes.length === 0) {
+            viewedContainer.innerHTML = '<span style="font-size: 13px; color: var(--muted);">No recently viewed cafes.</span>';
+        } else {
+            viewedContainer.innerHTML = viewedCafes.map(c => `
+                <div style="padding: 10px; border: 1px solid var(--border); border-radius: 8px; margin-bottom: 8px; cursor: pointer; display: flex; gap: 10px; align-items: center;" onclick="selectCafe(${c.id}); toggleCustomerProfile();">
+                    <img src="${esc(c.imageUrl || PLACEHOLDER)}" style="width: 40px; height: 40px; border-radius: 6px; object-fit: cover;">
+                    <div style="font-size: 13px; font-weight: 600;">${esc(c.name)}</div>
+                </div>
+            `).join('');
+        }
+
+        const favContainer = document.getElementById('customerFavoritesList');
+        const favCafes = Array.from(myFavoriteIds).map(id => cafeCache[id]).filter(Boolean);
+        if (favCafes.length === 0) {
+            favContainer.innerHTML = '<span style="font-size: 13px; color: var(--muted);">No favorites yet.</span>';
+        } else {
+            favContainer.innerHTML = favCafes.map(c => `
+                <div style="padding: 10px; border: 1px solid var(--border); border-radius: 8px; margin-bottom: 8px; cursor: pointer; display: flex; gap: 10px; align-items: center;" onclick="selectCafe(${c.id}); toggleCustomerProfile();">
+                    <img src="${esc(c.imageUrl || PLACEHOLDER)}" style="width: 40px; height: 40px; border-radius: 6px; object-fit: cover;">
+                    <div style="font-size: 13px; font-weight: 600;">${esc(c.name)}</div>
+                </div>
+            `).join('');
+        }
+    }
+
     window.addEventListener('DOMContentLoaded', async () => {
       try {
         const res = await fetch(`${API_BASE}/api/me`, { credentials: 'include' });
@@ -793,46 +860,7 @@ const API_BASE = 'https://cafefinder-nzgc.onrender.com';
         document.getElementById('authScreen').style.display = 'flex';
       }
     });
-      try {
-        const res = await fetch(`${API_BASE}/api/me`, { credentials: 'include' });
-        if (res.ok) {
-          document.getElementById('authScreen').style.display = 'none';
-          
-        const meData = await res.json();
-          console.log("The role of who logged in is:", meData);
-
-          const adminBtn = document.getElementById('adminBtn');
-          const customerProfileBtn = document.getElementById('customerProfileBtn');
-
-          if (meData && meData.role && meData.role.toUpperCase().includes('ADMIN')) {
-            if (adminBtn) adminBtn.style.display = 'grid';
-            if (customerProfileBtn) customerProfileBtn.style.display = 'none';
-          } 
-
-          else {
-            if (adminBtn) adminBtn.style.display = 'none';
-            if (customerProfileBtn) customerProfileBtn.style.display = 'grid';
-          }
-
-          await loadFavorites();
-          fetchCafes();
-        } else {
-          document.getElementById('authScreen').style.display = 'flex';
-        }
-      } catch {
-        document.getElementById('authScreen').style.display = 'flex';
-      }
-    });
-          await loadFavorites();
-          fetchCafes();
-        } else {
-          document.getElementById('authScreen').style.display = 'flex';
-        }
-      } catch {
-        document.getElementById('authScreen').style.display = 'flex';
-      }
-      
-    });
+    
 document.getElementById('loginPassword')?.addEventListener('keydown', e => {
   if (e.key === 'Enter') handleLogin();
 });

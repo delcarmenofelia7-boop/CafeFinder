@@ -135,11 +135,11 @@
                     <h1>Dashboard Overview</h1>
                     <p>Welcome back. Here is what's happening today.</p>
                 </div>
-                <div class="admin-controls">
+                                <div class="admin-controls">
                     <button class="btn-add" onclick="openModal()">+ Add Cafe</button>
                     <span class="user-badge">Logged in: admin@cafe.com</span>
                 </div>
-                </div>
+            </div>
 
             <div class="dashboard-section">
                 <div class="section-header"><h2>Top Rated Cafes</h2></div>
@@ -448,21 +448,41 @@
             }
         }
 
+        function openModal() { 
+            document.getElementById('addCafeModal').style.display = 'flex'; 
+        }
+        
+        function closeModal() { 
+            document.getElementById('addCafeModal').style.display = 'none'; 
+            document.getElementById('newCafeName').value = '';
+            document.getElementById('newCafeEmail').value = '';
+            document.getElementById('newCafeLat').value = '';
+            document.getElementById('newCafeLng').value = '';
+            document.getElementById('fileName').innerText = 'Click to upload cafe image';
+            document.querySelectorAll('.checkbox-group input').forEach(cb => cb.checked = false);
+        }
+
+        function saveCafe() {
+            const name = document.getElementById('newCafeName').value;
+            const email = document.getElementById('newCafeEmail').value;
+            const lat = document.getElementById('newCafeLat').value;
+            const lng = document.getElementById('newCafeLng').value;
+
+            if (!name || !email || !lat || !lng) {
+                alert("Please fill in Name, Email, Latitude, and Longitude.");
+                return;
+            }
+
+            mockPending.push({ id: Date.now(), name: name, email: email, location: "Panabo City", lat: lat, lng: lng });
+            renderDashboard();
+            closeModal();
+            alert(`Success! ${name} has been submitted for approval.`);
+        }
+
         document.addEventListener('DOMContentLoaded', () => {
             renderDashboard();
             renderUsers();
         });
-
-            const allCafesTbody = document.getElementById('all-cafes-table-body');
-            if (allCafesTbody) {
-                allCafesTbody.innerHTML = mockListofCafes.map(c => `
-                    <tr>
-                        <td><b>${c.name}</b></td>
-                        <td style="color:var(--caramel); font-weight:700;">★ ${c.rating.toFixed(1)}</td>
-                        <td><span class="badge user">Active</span></td>
-                    </tr>
-                `).join('');
-            }
     </script>   
 </body>
 </html>

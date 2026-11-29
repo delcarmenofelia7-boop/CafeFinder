@@ -4,22 +4,17 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Cafe Finder · Panabo</title>
-  
-  <!-- Fonts -->
+
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
   
-  <!-- Leaflet CSS -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
    
-    <!-- Shared Design System (Phase 2) -->
   <link rel="stylesheet" href="styles.css">
   
   <style>
-    /* ==========================================================
-       0. DESIGN TOKENS (PREMIUM SAAS)
-       ========================================================== */
+
     :root {
       --espresso: #392823;
       --coffee:   #684536;
@@ -49,7 +44,7 @@
       --font-sans: 'Poppins', 'Inter', system-ui, sans-serif;
       --font-body: 'Inter', 'Poppins', system-ui, sans-serif;
     }
-/* ---- Distance information card (dark, self-contained) ---- */
+
 .dist-card { background: #0b0b0d; border: 1px solid #2b2b30; border-radius: 16px; padding: 18px 18px 14px; margin: 16px 0 8px; color: #f4f4f5; font-family: var(--font-body); }
 .dist-card h3 { font-family: var(--font-sans); font-size: 15.5px; font-weight: 600; line-height: 1.3; margin: 0 0 4px; color: #fff; overflow-wrap: anywhere; }
 .dc-row { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; align-items: center; column-gap: 14px; padding: 14px 0; }
@@ -75,9 +70,7 @@
   .dc-val { white-space: normal; max-width: 112px; }
 }
 @media (prefers-reduced-motion: reduce) { .dc-skel { animation: none; } }
-    /* ==========================================================
-       1. RESET & BASE
-       ========================================================== */
+
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     html, body { height: 100%; }
     body {
@@ -97,9 +90,6 @@
     ::-webkit-scrollbar-thumb { background: #d9d1c7; border-radius: 999px; }
     ::-webkit-scrollbar-thumb:hover { background: #c7bdb1; }
 
-    /* ==========================================================
-       2. AUTH SCREEN
-       ========================================================== */
     #authScreen {
       position: fixed; inset: 0; z-index: 9999;
       display: flex; background: var(--cream);
@@ -201,9 +191,6 @@
       padding: 10px; border-radius: var(--r-sm); font-size: 13px; font-weight: 500; margin-bottom: 18px;
     }
 
-    /* ==========================================================
-       3. APP SIDEBAR
-       ========================================================== */
     #sidebar {
       width: var(--sidebar-w); height: 100%;
       background: var(--surface); border-right: 1px solid var(--border);
@@ -276,7 +263,6 @@
     .list-header h2 { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
     .list-header span { font-size: 12px; color: var(--muted); font-weight: 500; }
 
-    /* Premium Cafe Cards */
     .cafe-card {
       position: relative; background: var(--surface); border: 1px solid var(--border);
       border-radius: var(--r-md); padding: 16px; margin-bottom: 12px; cursor: pointer;
@@ -326,9 +312,6 @@
 
     .empty-state { text-align: center; padding: 40px 20px; color: var(--muted); font-size: 13px; }
 
-    /* ==========================================================
-       4. MAP & DETAILS PANEL
-       ========================================================== */
     #map { flex: 1; height: 100%; z-index: 1; background: var(--cream); }
     .floating-controls { position: absolute; top: 16px; right: 16px; display: flex; flex-direction: column; gap: 8px; z-index: 1000; }
     .map-btn { width: 40px; height: 40px; border-radius: var(--r-sm); border: 1px solid var(--border); background: rgba(255,255,255,0.94); backdrop-filter: blur(8px); display: grid; place-items: center; box-shadow: var(--sh-sm); transition: 0.2s; }
@@ -411,9 +394,6 @@
     .rv-form textarea:focus { outline: none; border-color: var(--caramel); box-shadow: 0 0 0 3px var(--caramel-soft); }
     .dp-empty { text-align: center; color: var(--muted); font-size: 13px; padding: 22px 0; }
 
-    /* ==========================================================
-       5. MODALS & TOASTS
-       ========================================================== */
     .modal-overlay { position: fixed; inset: 0; z-index: 2000; display: none; align-items: center; justify-content: center; background: rgba(57,40,35,0.42); backdrop-filter: blur(4px); opacity: 0; transition: opacity 0.3s; }
     .modal-overlay.active { display: flex; opacity: 1; }
     .modal-content { width: 100%; max-width: 520px; max-height: 90vh; background: var(--surface); border-radius: var(--r-lg); box-shadow: var(--sh-lg); display: flex; flex-direction: column; transform: translateY(16px); transition: transform 0.3s; }
@@ -449,9 +429,6 @@
     .toast.error::before { background: rgba(255,255,255,0.85); }
     @keyframes toastIn { from { opacity: 0; transform: translateX(20px); } to { opacity: 1; transform: none; } }
 
-    /* ==========================================================
-       6. RESPONSIVE
-       ========================================================== */
     @media (max-width: 1100px) { :root { --sidebar-w: 360px; } }
     @media (max-width: 992px) {
       .auth-left { width: 45%; padding: 40px; }
@@ -481,7 +458,6 @@
       #detailPanel { left: 0; width: 100%; z-index: 2600; }
     }
 
-    /* ---- Navigation panel ---- */
 .nav-panel{position:fixed;top:16px;right:68px;width:330px;max-width:calc(100vw - 32px);background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);box-shadow:var(--sh-lg);padding:14px;z-index:1800}
 .nav-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
 .nav-head b{font-family:var(--font-sans);font-size:14.5px;display:block}
@@ -499,7 +475,6 @@
 .nav-test{margin-top:8px;background:none;border:none;color:var(--muted);font-size:11px;text-decoration:underline}
 @media (max-width:768px){.nav-panel{top:12px;left:12px;right:12px;width:auto;z-index:2100}}
 
-    /* ---- Haversine computation card ---- */
 .hav-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;margin:8px 0 16px;overflow:hidden}
 .hav-card summary{cursor:pointer;padding:14px 16px;font-family:var(--font-sans);font-weight:600;font-size:14.5px;list-style:none;display:flex;justify-content:space-between;align-items:center}
 .hav-card summary::-webkit-details-marker{display:none}
@@ -520,7 +495,6 @@
 </head>
 <body>
 
-  <!-- AUTH SCREEN -->
   <div id="authScreen">
     <div class="auth-left">
       <div class="auth-left-content">
@@ -547,7 +521,6 @@
           <p id="authSubtitle">Sign in to continue exploring Cafe Finder.</p>
         </div>
 
-        <!-- LOGIN -->
         <div id="loginForm">
           <div id="loginAuthError" class="auth-error-banner"></div>
           <div class="input-group">
@@ -575,7 +548,6 @@
           <p class="auth-toggle-text">Don't have an account? <a onclick="toggleAuthMode()">Create an account</a></p>
         </div>
 
-        <!-- REGISTER -->
         <div id="registerForm" style="display:none;">
           <div class="input-group">
             <label>Full Name</label>
@@ -619,7 +591,6 @@
 
   <div id="toast-container"></div>
 
-  <!-- SIDEBAR -->
   <div id="sidebar">
     <button id="sidebarToggle" class="sidebar-toggle" aria-label="Toggle panel"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M7.41,8.59L12,13.17L16.59,8.59L18,10L12,16L6,10L7.41,8.59Z"/></svg></button>
     
@@ -628,13 +599,10 @@
         <div class="brand-icon"><svg viewBox="0 0 24 24"><path d="M2,21V19H20V21H2M20,8V5H18V8H20M20,3A2,2 0 0,1 22,5V8A2,2 0 0,1 20,10H18V13A4,4 0 0,1 14,17H8A4,4 0 0,1 4,13V3H20M16,5H6V13A2,2 0 0,0 8,15H14A2,2 0 0,0 16,13V5Z"/></svg></div>
         <div class="brand-text"><h1>Cafe Finder</h1><p>Discover your perfect workspace.</p></div>
       </div>
-                    <div class="header-actions" id="headerActionsContainer" style="display: flex; gap: 6px; align-items: center;">      
-                <!-- ADMIN BUTTON (Naka-hide by default) -->
+                    <div class="header-actions" id="headerActionsContainer" style="display: flex; gap: 6px; align-items: center;">
                 <a href="admin.html" id="adminBtn" class="btn-add-icon" title="Admin Dashboard" style="display: none; place-items: center; text-decoration: none; background: var(--caramel-soft); color: var(--caramel); border-color: var(--caramel-glow);">
                     <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M12,4A4,4 0 0,1 16,8A4,4 0 0,1 12,12A4,4 0 0,1 8,8A4,4 0 0,1 12,4M12,14C16.42,14 20,15.79 20,18V20H4V18C4,15.79 7.58,14 12,14Z"/></svg>
                 </a>
-                
-                <!-- LOGOUT BUTTON -->
                 <button class="btn-logout" onclick="logout()" title="Log Out"><svg viewBox="0 0 24 24"><path d="M16,17V14H9V10H16V7L21,12L16,17M14,2A2,2 0 0,1 16,4V6H14V4H5V20H14V18H16V20A2,2 0 0,1 14,22H5A2,2 0 0,1 3,20V4A2,2 0 0,1 5,2H14Z"/></svg></button>        
             </div>
     </div>
@@ -672,7 +640,6 @@
     </div>
   </div>
 
-  <!-- MAP -->
   <div id="map"></div>
   <div class="floating-controls">
     <button class="map-btn" onclick="map.zoomIn()"><svg viewBox="0 0 24 24"><path d="M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z"/></svg></button>
@@ -680,7 +647,6 @@
   </div>
   <button class="locate-btn" onclick="flyToUser()"><svg viewBox="0 0 24 24"><path d="M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M12,4A8,8 0 0,1 20,12A8,8 0 0,1 12,20A8,8 0 0,1 4,12A8,8 0 0,1 12,4M12,6A6,6 0 0,0 6,12A6,6 0 0,0 12,18A6,6 0 0,0 18,12A6,6 0 0,0 12,6M12,8A4,4 0 0,1 16,12A4,4 0 0,1 12,16A4,4 0 0,1 8,12A4,4 0 0,1 12,8Z"/></svg></button>
 
-  <!-- NAVIGATION PANEL -->
   <div id="navPanel" class="nav-panel" style="display:none;">
     <div class="nav-head">
       <div><b id="navDest"></b><span id="navSummary"></span></div>
@@ -702,19 +668,15 @@
     </div>
   </div>
 
-  <!-- DETAILS PANEL -->
   <div id="detailPanel" aria-live="polite">
     <div id="dpTop"></div>
     <div class="dp-body" id="dpMenu"></div>
 <div class="dp-body" id="dpReviews"></div>
   </div>
 
-  <!-- SCRIPTS -->
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script>
-    // ==========================================
-    // 1. GLOBAL STATE & CONFIG
-    // ==========================================
+
 const API_BASE = 'https://cafefinder-nzgc.onrender.com';
     let map = L.map('map', { zoomControl: false }).setView([7.3080, 125.6847], 14);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap contributors' }).addTo(map);
@@ -726,7 +688,6 @@ const API_BASE = 'https://cafefinder-nzgc.onrender.com';
     let currentSort = 'distance', hasFix = false, firstFix = true, lastFetchLat = null, lastFetchLon = null;
     let detailCafe = null, reviewSort = 'relevant', myReview = null, pickStars = 0;
     
-    // Favorites State
     let myFavoriteIds = new Set();
 
     const cafeIcon = (isActive = false) => L.divIcon({
@@ -736,9 +697,6 @@ const API_BASE = 'https://cafefinder-nzgc.onrender.com';
     });
     const userIcon = L.divIcon({ className: 'user-marker', iconSize: [18, 18], iconAnchor: [9, 9] });
 
-    // ==========================================
-    // 2. HELPERS
-    // ==========================================
     const PLACEHOLDER = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300"><rect width="400" height="300" fill="#EDE5DC"/><text x="200" y="158" font-family="sans-serif" font-size="18" fill="#81766F" text-anchor="middle">No photo yet</text></svg>');
     const esc = s => String(s ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 
@@ -755,9 +713,6 @@ const API_BASE = 'https://cafefinder-nzgc.onrender.com';
     const ratingText = c => c.reviewCount ? Number(c.rating).toFixed(1) : '–';
     const distText = c => hasFix ? `${fmtDist(c.distance)} away` : 'Enable location for distance';
 
-    // ==========================================
-    // 3. UI UTILITIES
-    // ==========================================
     function showToast(message, isError = false) {
       const container = document.getElementById('toast-container');
       const toast = document.createElement('div');
@@ -772,9 +727,6 @@ const API_BASE = 'https://cafefinder-nzgc.onrender.com';
       document.body.classList.toggle('sidebar-collapsed', sb.classList.toggle('collapsed'));
     });
 
-    // ==========================================
-    // 4. AUTHENTICATION
-    // ==========================================
     let isLoginMode = true;
 
     window.addEventListener('DOMContentLoaded', async () => {
@@ -788,12 +740,10 @@ const API_BASE = 'https://cafefinder-nzgc.onrender.com';
         if (res.ok) {
           document.getElementById('authScreen').style.display = 'none';
           
-          // --- BAGONG CODE DITO ---
           const meData = await res.json();
           if (meData.role === 'ADMIN') {
             document.getElementById('adminBtn').style.display = 'grid';
           }
-          // ------------------------
 
           await loadFavorites();
           fetchCafes();
@@ -859,19 +809,17 @@ document.getElementById('regConfirm')?.addEventListener('keydown', e => {
     const text = await res.text();
 
     if (res.ok) {
-      // Find out the role from the session
+
       const meRes = await fetch(`${API_BASE}/api/me`, { credentials: 'include' });
       if (meRes.ok) {
         const meData = await meRes.json();
 
-        // Admins go to the admin dashboard
         if (meData.role === 'ADMIN') {
           window.location.href = 'admin.html';
           return;
         }
       }
 
-      // Customer flow
       document.getElementById('authScreen').style.opacity = '0';
       setTimeout(async () => {
         document.getElementById('authScreen').style.display = 'none';
@@ -932,9 +880,6 @@ document.getElementById('regConfirm')?.addEventListener('keydown', e => {
       fetch(`${API_BASE}/api/logout`, { method: 'POST', credentials: 'include' }).finally(() => window.location.reload());
     }
 
-    // ==========================================
-    // 5. FAVORITES LOGIC
-    // ==========================================
     async function loadFavorites() {
       try {
         const res = await fetch(`${API_BASE}/api/favorites`, { credentials: 'include' });
@@ -947,7 +892,7 @@ document.getElementById('regConfirm')?.addEventListener('keydown', e => {
 
     async function toggleFavorite(cafeId) {
   const wasFav = myFavoriteIds.has(cafeId);
-  // Optimistic UI
+
   if (wasFav) myFavoriteIds.delete(cafeId); else myFavoriteIds.add(cafeId);
   updateFavoriteButtons(cafeId);
 
@@ -955,19 +900,16 @@ document.getElementById('regConfirm')?.addEventListener('keydown', e => {
     const res = await fetch(`${API_BASE}/api/favorites/${cafeId}`, { method: 'POST', credentials: 'include' });
     if (!res.ok) throw new Error('server');
     const data = await res.json();
-    // Reconcile with server truth
     if (data.status === 'added') myFavoriteIds.add(cafeId); else myFavoriteIds.delete(cafeId);
     updateFavoriteButtons(cafeId);
     showToast(data.status === 'added' ? "Added to favorites!" : "Removed from favorites.");
   } catch {
-    // Revert
     if (wasFav) myFavoriteIds.add(cafeId); else myFavoriteIds.delete(cafeId);
     updateFavoriteButtons(cafeId);
     showToast("Failed to update favorite.", true);
   }
 }
 
-// FIX #9: update just the affected card + detail panel instead of re-rendering everything
 function updateFavoriteButtons(cafeId) {
   const isFav = myFavoriteIds.has(cafeId);
   const btn = document.querySelector(`#card-${cafeId} .fav-btn`);
@@ -975,9 +917,6 @@ function updateFavoriteButtons(cafeId) {
   if (detailCafe && detailCafe.id === cafeId) renderDetail();
 }
 
-    // ==========================================
-    // 6. GEOLOCATION
-    // ==========================================
        function setTrackingButtons(active) {
       document.getElementById('startBtn').style.display = active ? 'none' : 'flex';
       document.getElementById('stopBtn').style.display = active ? 'flex' : 'none';
@@ -990,7 +929,7 @@ function updateFavoriteButtons(cafeId) {
         renderDistanceCard();
         return;
       }
-      if (watchId !== null) {                             // already tracking
+      if (watchId !== null) {                             
         if (!hasFix) { geoStatus = 'pending'; renderDistanceCard(); }
         return;
       }
@@ -1007,12 +946,12 @@ function updateFavoriteButtons(cafeId) {
           onLocationUpdate();
         },
         (error) => {
-          if (error.code === 1) {                          // permission denied
+          if (error.code === 1) {                          
             if (watchId !== null) { navigator.geolocation.clearWatch(watchId); watchId = null; }
             geoStatus = 'denied';
             setTrackingButtons(false);
             showToast("Location permission denied.", true);
-          } else if (!hasFix) {                            // unavailable / timeout before any fix
+          } else if (!hasFix) {                            
             geoStatus = 'unavailable';
             showToast("Could not get your location.", true);
           }
@@ -1042,9 +981,6 @@ function updateFavoriteButtons(cafeId) {
       else showToast("Please enable location tracking first.", true);
     }
 
-    // ==========================================
-    // 7. DATA FETCHING & RENDERING
-    // ==========================================
         async function fetchCafes() {
       if (hasFix) { lastFetchLat = currentUserLat; lastFetchLon = currentUserLon; }
       try {
@@ -1052,8 +988,7 @@ function updateFavoriteButtons(cafeId) {
         if (!res.ok) throw new Error("Server error");
         
         const cafes = await res.json();
-        
-        // Safety check: ensure it's actually an array
+
         if (Array.isArray(cafes)) {
           allCafesData = cafes; 
           applyFilters();
@@ -1074,7 +1009,6 @@ function updateFavoriteButtons(cafeId) {
       const query = document.getElementById('searchInput').value.toLowerCase();
       if (query) filtered = filtered.filter(c => c.name.toLowerCase().includes(query));
       
-      // New Study-Friendly filter
       if (currentFilter === 'study') filtered = filtered.filter(c => c.isStudyFriendly);
       else if (currentFilter === 'wifi') filtered = filtered.filter(c => c.hasWifi);
       else if (currentFilter === 'outlet') filtered = filtered.filter(c => c.hasOutlet);
@@ -1103,7 +1037,7 @@ function updateFavoriteButtons(cafeId) {
             if (detailCafe) { 
         detailCafe.distance = haversineDistance(currentUserLat, currentUserLon, detailCafe.lat, detailCafe.lon); 
         renderDetail(); 
-        scheduleRoutes();       // ← NEW
+        scheduleRoutes();      
       }
           if (navState.guiding) onNavPosition();
     }
@@ -1201,14 +1135,11 @@ function searchCafe() {
   }, 300);
 }
 
-    // ==========================================
-    // 9. DETAILS & REVIEWS
-    // ==========================================
-     function openDetails(c) {
+function openDetails(c) {
   detailCafe = c; reviewSort = 'relevant';
-  resetDistanceFor(c);         
+  resetDistanceFor(c);
   renderDetail();
-  scheduleRoutes(true);         
+  scheduleRoutes(true);
   document.getElementById('dpReviews').innerHTML = '<div class="dp-empty">Loading reviews...</div>';
   document.getElementById('dpMenu').innerHTML = '';
   document.getElementById('detailPanel').classList.add('open');
@@ -1296,7 +1227,7 @@ const ROUTE_SERVICES = {
   drive: 'https://routing.openstreetmap.de/routed-car/route/v1/driving/'
 };
 const ROUTE_TIMEOUT_MS = 10000;
-let geoStatus = 'off';   // off | pending | active | denied | unavailable
+let geoStatus = 'off';
 let distState = { cafeId: null, key: null, walk: { s: 'idle' }, drive: { s: 'idle' } };
 let routeAbort = null, routeTimer = null;
 const routeCache = new Map();
@@ -1330,7 +1261,6 @@ async function fetchRoute(base, from, to, outerSignal) {
   outerSignal.addEventListener('abort', onOuterAbort);
   const timer = setTimeout(() => inner.abort(), ROUTE_TIMEOUT_MS);
   try {
-    // OSRM expects longitude,latitude order
     const url = `${base}${from[1]},${from[0]};${to[1]},${to[0]}?overview=false&alternatives=false&steps=false`;
     const res = await fetch(url, { signal: inner.signal });
     const data = await res.json().catch(() => null);
@@ -1363,7 +1293,7 @@ async function loadRoutes(c, key) {
       if (e.aborted) return;
       result = { s: 'error', msg: e.message === 'NoRoute' ? 'No route found' : 'Unavailable' };
     }
-    if (routeAbort !== ctrl || !detailCafe || detailCafe.id !== c.id) return;   // stale
+    if (routeAbort !== ctrl || !detailCafe || detailCafe.id !== c.id) return;   
     distState[kind] = result;
     renderDistanceCard();
   };
@@ -1443,8 +1373,8 @@ function renderDistanceCard() {
   
 }
 
-const HAV_R = 6371.0;      // Earth radius in km (same as DistanceUtil.EARTH_RADIUS_KM)
-const HAV_BOX_KM = 5;      // radius used for the bounding-box pre-filter
+const HAV_R = 6371.0;
+const HAV_BOX_KM = 5;
 let havOpen = true;
 
 const hn = (x, d = 6) => !Number.isFinite(x) ? '–' : (x !== 0 && Math.abs(x) < 1e-4) ? x.toExponential(4) : x.toFixed(d);
@@ -1468,22 +1398,18 @@ function renderHaversineCard() {
   const lat1 = currentUserLat, lon1 = currentUserLon, lat2 = c.lat, lon2 = c.lon;
   if (![lat1, lon1, lat2, lon2].every(Number.isFinite)) { host.innerHTML = ''; return; }
 
-  // Step 2: bounding box
   const box = havBox(lat1, lon1, HAV_BOX_KM);
   const inside = inBox(box, lat2, lon2);
   const nIn = allCafesData.filter(x => inBox(box, x.lat, x.lon)).length;
 
-  // Step 3: degrees -> radians
   const rad = d => d * Math.PI / 180;
   const p1 = rad(lat1), p2 = rad(lat2), l1 = rad(lon1), l2 = rad(lon2);
   const dPhi = p2 - p1, dLam = l2 - l1;
 
-  // Step 4: haversine value
   const s1 = Math.sin(dPhi / 2) ** 2, s2 = Math.sin(dLam / 2) ** 2;
   const cp1 = Math.cos(p1), cp2 = Math.cos(p2);
   const a = Math.min(1, Math.max(0, s1 + cp1 * cp2 * s2));
 
-  // Step 5: angular distance and distance
   const ra = Math.sqrt(a), r1a = Math.sqrt(1 - a);
   const ang = 2 * Math.atan2(ra, r1a);
   const dist = HAV_R * ang;
@@ -1554,7 +1480,7 @@ d = R × c = ${HAV_R} × ${hn(ang)}</div>
     const res = await fetch(`${API_BASE}/api/cafes/${requestedId}/reviews?sort=${reviewSort}`, { credentials: 'include' });
     if (!res.ok) return;
     const d = await res.json();
-    if (!detailCafe || detailCafe.id !== requestedId) return; // stale
+    if (!detailCafe || detailCafe.id !== requestedId) return;
     renderReviews(d);
   } catch {
     if (detailCafe && detailCafe.id === requestedId) {
@@ -1683,7 +1609,6 @@ function stepText(s) {
   return `Turn ${mod}${road}`.replace('  ', ' ');
 }
 
-// distance (m) from a point to the route line
 function distToRouteM(lat, lon, pts) {
   if (pts.length < 2) return Infinity;
   const m = 111320, k = Math.cos(lat * Math.PI / 180);
@@ -1789,7 +1714,6 @@ function cancelNavigation() {
   document.getElementById('navGuide').style.display = 'none';
 }
 
-// Runs on every GPS update while guiding
 function onNavPosition() {
   const n = navState;
   if (!n.guiding || !n.dest) return;
@@ -1803,7 +1727,6 @@ function onNavPosition() {
   }
   if (!n.steps.length) return;
 
-  // Step i's maneuver happens at the START of step i, so the upcoming turn is steps[i+1]
   if (n.stepIdx < n.steps.length - 2) {
     const [lo, la] = n.steps[n.stepIdx + 1].maneuver.location;
     if (map.distance(me, [la, lo]) < 25) n.stepIdx++;

@@ -22,7 +22,6 @@
         * { box-sizing: border-box; margin: 0; padding: 0; }
         body { font-family: var(--font-body); background: var(--cream); color: var(--espresso); display: flex; height: 100vh; overflow: hidden; }
         
-        /* SIDEBAR */
         .sidebar { width: 260px; background: var(--espresso); color: #fff; display: flex; flex-direction: column; padding: 24px; flex-shrink: 0; }
         .brand { font-family: var(--font-sans); font-size: 20px; font-weight: 700; margin-bottom: 40px; display: flex; align-items: center; gap: 10px; }
         .brand span { color: var(--caramel); font-size: 14px; font-weight: 400; background: rgba(200,121,66,0.2); padding: 2px 8px; border-radius: 4px; }
@@ -36,7 +35,6 @@
         .btn-back-app:hover { background: rgba(255,255,255,0.1); border-color: #fff; }
         .logout-btn { color: var(--caramel); text-decoration: none; font-size: 14px; font-weight: 500; display: flex; align-items: center; gap: 8px; cursor: pointer; padding: 10px 16px; background: transparent; border: none; text-align: left; }
         
-        /* MAIN CONTENT */
         .main-content { flex: 1; overflow-y: auto; padding: 32px 48px; position: relative; }
         .view-section { display: none; animation: fadeIn 0.3s ease; }
         .view-section.active { display: block; }
@@ -51,7 +49,6 @@
         .btn-add:hover { border-color: var(--espresso); background: var(--cream); }
         .user-badge { background: rgba(200,121,66,0.1); color: var(--caramel); padding: 10px 16px; border-radius: 8px; font-size: 13px; font-weight: 600; }
 
-        /* CARDS */
         .dashboard-section { background: var(--surface); border-radius: 12px; border: 1px solid var(--border); margin-bottom: 32px; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.02); }
         .section-header { padding: 20px 24px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
         .section-header h2 { font-family: var(--font-sans); font-size: 18px; font-weight: 600; }
@@ -61,7 +58,6 @@
         .stat-card h3 { font-size: 15px; margin-bottom: 6px; }
         .stat-card p { font-size: 13px; color: var(--muted); }
 
-        /* TABLES */
         table { width: 100%; border-collapse: collapse; }
         th, td { text-align: left; padding: 16px 24px; font-size: 14px; border-bottom: 1px solid var(--border); }
         th { background: #faf9f7; color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; }
@@ -78,7 +74,6 @@
         .badge.user { background: rgba(38,155,101,0.1); color: var(--success); }
         .badge.admin { background: rgba(217,74,58,0.1); color: var(--danger); }
 
-        /* FORMS */
         .form-group { margin-bottom: 16px; }
         .form-group label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
         .form-group input[type="text"], .form-group input[type="email"], .form-group input[type="number"], .form-group select { 
@@ -97,7 +92,6 @@
         .file-upload input[type="file"] { display: none; }
         .file-upload p { font-size: 13px; color: var(--muted); margin-top: 8px; }
 
-        /* MODAL */
         .modal-overlay { position: fixed; inset: 0; background: rgba(57,40,35,0.6); backdrop-filter: blur(4px); display: none; align-items: center; justify-content: center; z-index: 1000; padding: 20px; }
         .modal { background: var(--surface); border-radius: 16px; width: 100%; max-width: 600px; max-height: 90vh; overflow-y: auto; box-shadow: 0 20px 40px rgba(0,0,0,0.2); display: flex; flex-direction: column; }
         .modal-header { padding: 24px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
@@ -113,7 +107,6 @@
 </head>
 <body>
 
-    <!-- SIDEBAR -->
     <div class="sidebar">
         <div class="brand">
             Cafe Finder <span>ADMIN</span>
@@ -135,10 +128,8 @@
         </div>
     </div>
 
-    <!-- MAIN CONTENT -->
     <div class="main-content">
-        
-        <!-- VIEW 1: DASHBOARD -->
+    </div>
         <div id="dashboard-view" class="view-section active">
             <div class="header">
                 <div>
@@ -180,8 +171,6 @@
                 </div>
             </div>
         </div>
-
-        <!-- VIEW 2: MANAGE USERS -->
         <div id="users-view" class="view-section">
             <div class="header">
                 <div>
@@ -198,8 +187,6 @@
                 </div>
             </div>
         </div>
-
-        <!-- VIEW 3: SETTINGS -->
         <div id="settings-view" class="view-section">
             <div class="header">
                 <div>
@@ -232,7 +219,6 @@
 
     </div>
 
-    <!-- ADD CAFE MODAL -->
     <div class="modal-overlay" id="addCafeModal">
         <div class="modal">
             <div class="modal-header">
@@ -289,7 +275,7 @@
     </div>
 
     <script>
-        // --- MOCK DATA ---
+
         const mockListofCafes = [
             { name: "Expressip", rating: 5.0 },
             { name: "NABO II", rating: 4.1 },
@@ -318,13 +304,13 @@
 
         ];
         const mockTopRated = [
-            { name: "Cafe Finder HQ", dist: "0.5 km" }, { name: "Local Brew", dist: "1.2 km" },
-            { name: "CN Cafe", dist: "1.5 km" }, { name: "Rookie Cafe Panabo", dist: "2.0 km" },
-            { name: "Highlands Coffee", dist: "2.2 km" }, { name: "Panabo Dink House", dist: "2.5 km" },
-            { name: "Local Beans", dist: "2.8 km" }, { name: "Cyntful Sweets Cafe", dist: "3.0 km" },
-            { name: "Bug & Mug Cafe", dist: "3.1 km" }, { name: "NABO II", dist: "3.5 km" }
-
-
+            { name: "Expressip", rating: 5.0 },
+            { name: "Exoduz Internet Cafe", rating: 5.0 },
+            { name: "Hearty Milktea Shop", rating: 5.0 },
+            { name: "The Quiet Cup By BLR", rating: 5.0 },
+            { name: "budi's ilocos empanada", rating: 5.0 },
+            { name: "Local Beans", rating: 4.9 },
+            { name: "Cafe De Panabo", rating: 1.0 }
         ];
 
         const mockTop10Nearest = [
@@ -406,7 +392,6 @@
             `).join('');
         }
 
-        // --- ACTIONS: ADD CAFE ---
         function openModal() {
             document.getElementById('addCafeModal').style.display = 'flex';
         }
@@ -446,7 +431,6 @@
             alert(`Success! ${name} has been submitted for approval.`);
         }
 
-        // --- ACTIONS: PENDING CAFES ---
         function approveCafe(id) {
             mockPending = mockPending.filter(c => c.id !== id);
             renderDashboard();
@@ -459,7 +443,6 @@
             alert("Cafe application rejected.");
         }
 
-        // --- ACTIONS: MANAGE USERS ---
         function toggleRole(id) {
             const user = mockUsers.find(u => u.id === id);
             user.role = user.role === 'Admin' ? 'User' : 'Admin';
@@ -473,22 +456,18 @@
             }
         }
 
-        // Initialize
         document.addEventListener('DOMContentLoaded', () => {
             renderDashboard();
             renderUsers();
         });
 
-            const allCafesTbody = document.getElementById('all-cafes-table-body');
-            if (allCafesTbody) {
-                allCafesTbody.innerHTML = mockListofCafes.map(c => `
-                    <tr>
-                        <td><b>${c.name}</b></td>
-                        <td style="color:var(--caramel); font-weight:700;">★ ${c.rating.toFixed(1)}</td>
-                        <td><span class="badge user">Active</span></td>
-                    </tr>
+        document.getElementById('top-rated-container').innerHTML = mockTopRated.map(c => `
+            <div class="stat-card">
+                 <h3>${c.name}</h3>
+                <p style="color:var(--caramel); font-weight:700;">★ ${c.rating ? c.rating.toFixed(1) : '0.0'} / 5.0</p>
+            </div>
                 `).join('');
-            }
-    </script>   
+                
+    </script>
 </body>
 </html>

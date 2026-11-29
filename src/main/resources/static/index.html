@@ -600,8 +600,7 @@
         <div class="brand-text"><h1>Cafe Finder</h1><p>Discover your perfect workspace.</p></div>
       </div>
                     <div class="header-actions" id="headerActionsContainer" style="display: flex; gap: 6px; align-items: center;">
-                <button class="btn-add-icon" onclick="toggleCustomerProfile()" title="My Profile" style="display: grid; place-items: center; background: var(--surface); border: 1px solid var(--border);">
-                    <svg viewBox="0 0 24 24" width="18" height="18" fill="var(--espresso)"><path d="M12,4A4,4 0 0,1 16,8A4,4 0 0,1 12,12A4,4 0 0,1 8,8A4,4 0 0,1 12,4M12,14C16.42,14 20,15.79 20,18V20H4V18C4,15.79 7.58,14 12,14Z"/></svg>
+<button class="btn-add-icon" id="customerProfileBtn" onclick="toggleCustomerProfile()" title="My Profile" style="display: none; place-items: center; background: var(--surface); border: 1px solid var(--border);"><svg viewBox="0 0 24 24" width="18" height="18" fill="var(--espresso)"><path d="M12,4A4,4 0 0,1 16,8A4,4 0 0,1 12,12A4,4 0 0,1 8,8A4,4 0 0,1 12,4M12,14C16.42,14 20,15.79 20,18V20H4V18C4,15.79 7.58,14 12,14Z"/></svg>
                 </button>
                 <a href="admin.html" id="adminBtn" class="btn-add-icon" title="Admin Dashboard" style="display: none; place-items: center; text-decoration: none; background: var(--caramel-soft); color: var(--caramel); border-color: var(--caramel-glow);">
                     <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M12,4A4,4 0 0,1 16,8A4,4 0 0,1 12,12A4,4 0 0,1 8,8A4,4 0 0,1 12,4M12,14C16.42,14 20,15.79 20,18V20H4V18C4,15.79 7.58,14 12,14Z"/></svg>
@@ -757,9 +756,20 @@ const API_BASE = 'https://cafefinder-nzgc.onrender.com';
         if (res.ok) {
           document.getElementById('authScreen').style.display = 'none';
           
-          const meData = await res.json();
-          if (meData.role === 'ADMIN') {
-            document.getElementById('adminBtn').style.display = 'grid';
+        const meData = await res.json();
+          console.log("The role of who logged in is:", meData);
+
+          const adminBtn = document.getElementById('adminBtn');
+          const customerProfileBtn = document.getElementById('customerProfileBtn');
+
+          if (meData && meData.role && meData.role.toUpperCase().includes('ADMIN')) {
+            if (adminBtn) adminBtn.style.display = 'grid';
+            if (customerProfileBtn) customerProfileBtn.style.display = 'none';
+          } 
+
+          else {
+            if (adminBtn) adminBtn.style.display = 'none';
+            if (customerProfileBtn) customerProfileBtn.style.display = 'grid';
           }
 
           await loadFavorites();

@@ -24,33 +24,24 @@ public class CafeDataInitializer implements CommandLineRunner {
 
     @Override
     public void run(String... args) {
-        // The owner role was removed: delete the old owner account (and its link on cafes) if it still exists
-        userRepository.findByEmail("owner@cafe.com").ifPresent(userRepository::delete);
-        for (Cafe old : cafeRepository.findAll()) {
-            if ("owner@cafe.com".equals(old.ownerEmail)) {
-                old.ownerEmail = null;
-                cafeRepository.save(old);
-            }
+        if (userRepository.findByEmail("admin@cafe.com").isEmpty()) {
+            userRepository.save(new User(
+                "Admin User",
+                "admin@cafe.com",
+                passwordEncoder.encode(System.getenv().getOrDefault("ADMIN_PASSWORD", "admin123")),
+                "ADMIN"
+            ));
+            System.out.println("Seeded admin user.");
         }
 
-        if (userRepository.count() == 0) {
-            userRepository.save(new User("Admin User", "admin@cafe.com",
-            passwordEncoder.encode(System.getenv().getOrDefault("ADMIN_PASSWORD", "admin123")), "ADMIN"));
-            System.out.println("Seeded default users.");
-        }
-
-        if (cafeRepository.count() == 0) {
-            cafeRepository.saveAll(starterCafes());
-            System.out.println("Inserted fresh starter cafes (3 verified + 1 pending).");
-        }
-
-        List<Cafe> existing = cafeRepository.findAll();
-        for (Cafe c : panaboCafes()) {
-            boolean exists = existing.stream().anyMatch(x -> c.name.equals(x.name));
-            if (!exists) {
-                cafeRepository.save(c);
-                System.out.println("Added cafe: " + c.name);
-            }
+        if (userRepository.findByEmail("customer@example.com").isEmpty()) {
+            userRepository.save(new User(
+                "Customer User",
+                "customer@example.com",
+                passwordEncoder.encode(System.getenv().getOrDefault("CUSTOMER_PASSWORD", "customer123")),
+                "CUSTOMER"
+            ));
+            System.out.println("Seeded customer user.");
         }
 
         if (menuItemRepository.count() == 0) {

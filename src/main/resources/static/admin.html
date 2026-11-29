@@ -211,6 +211,29 @@
                             <option>Davao City</option>
                         </select>
                     </div>
+                    <h3 style="margin: 24px 0 16px; font-size: 16px; border-bottom: 1px solid var(--border); padding-bottom: 8px;">Map & Geolocation</h3>
+                    <div class="form-group">
+                        <label>Default Search Radius (km)</label>
+                        <input type="number" value="5">
+                    </div>
+
+                    <h3 style="margin: 24px 0 16px; font-size: 16px; border-bottom: 1px solid var(--border); padding-bottom: 8px;">Notifications</h3>
+                    <div class="checkbox-group" style="margin-bottom: 16px;">
+                        <label class="checkbox-label"><input type="checkbox" checked> Email Admin on New Pending Cafe</label>
+                        <label class="checkbox-label"><input type="checkbox"> Weekly Summary Report</label>
+                    </div>
+
+                    <h3 style="margin: 24px 0 16px; font-size: 16px; border-bottom: 1px solid var(--border); padding-bottom: 8px;">Security</h3>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>New Admin Password</label>
+                            <input type="password" placeholder="Enter new password">
+                        </div>
+                        <div class="form-group">
+                            <label>Confirm Password</label>
+                            <input type="password" placeholder="Confirm new password">
+                        </div>
+                    </div>
                     <button class="btn-save" onclick="alert('Settings saved successfully!')">Save Changes</button>
                 </div>
             </div>
@@ -343,7 +366,7 @@
             document.getElementById('top-rated-container').innerHTML = mockTopRated.map(c => `
                 <div class="stat-card">
                     <h3>${c.name}</h3>
-                    <p style="color:var(--caramel); font-weight:700;">★ ${c.rating} / 5.0</p>
+                    <p style="color:var(--caramel); font-weight:700;">★ ${c.rating.toFixed(1)} / 5.0</p>
                 </div>
             `).join('');
 
@@ -398,50 +421,6 @@
                     </td>
                 </tr>
             `).join('');
-        }
-
-        document.addEventListener('DOMContentLoaded', () => {
-            renderDashboard();
-            renderUsers();
-        });
-
-        function openModal() {
-            document.getElementById('addCafeModal').style.display = 'flex';
-        }
-
-        function closeModal() {
-            document.getElementById('addCafeModal').style.display = 'none';
-            document.getElementById('newCafeName').value = '';
-            document.getElementById('newCafeEmail').value = '';
-            document.getElementById('newCafeLat').value = '';
-            document.getElementById('newCafeLng').value = '';
-            document.getElementById('fileName').innerText = 'Click to upload cafe image';
-            document.querySelectorAll('.checkbox-group input').forEach(cb => cb.checked = false);
-        }
-
-        function saveCafe() {
-            const name = document.getElementById('newCafeName').value;
-            const email = document.getElementById('newCafeEmail').value;
-            const lat = document.getElementById('newCafeLat').value;
-            const lng = document.getElementById('newCafeLng').value;
-
-            if (!name || !email || !lat || !lng) {
-                alert("Please fill in Name, Email, Latitude, and Longitude.");
-                return;
-            }
-
-            mockPending.push({ 
-                id: Date.now(), 
-                name: name, 
-                email: email, 
-                location: "Panabo City",
-                lat: lat,
-                lng: lng
-            });
-            
-            renderDashboard();
-            closeModal();
-            alert(`Success! ${name} has been submitted for approval.`);
         }
 
         function approveCafe(id) {

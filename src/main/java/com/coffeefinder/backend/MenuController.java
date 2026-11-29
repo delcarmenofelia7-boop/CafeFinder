@@ -3,7 +3,6 @@ package com.coffeefinder.backend;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-/** Public, read-only menu for approved cafes. */
 @RestController
 @RequestMapping("/api/cafes/{cafeId}/menu")
 public class MenuController {

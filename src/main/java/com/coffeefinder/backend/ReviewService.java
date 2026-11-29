@@ -1,11 +1,11 @@
 package com.coffeefinder.backend;
 
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class ReviewService {
@@ -31,7 +31,7 @@ public class ReviewService {
         r.rating = rating;
         r.comment = clean(comment);
         r.createdAt = Instant.now();
-        reviewRepository.saveAndFlush(r); // flush now so a duplicate is detected here
+        reviewRepository.saveAndFlush(r);
         recalculate(cafe.id);
         return r;
     }
@@ -53,7 +53,7 @@ public class ReviewService {
         Optional<Review> existing = reviewRepository.findByCafeIdAndUserEmail(cafeId, email);
         if (existing.isEmpty()) return false;
         reviewRepository.delete(existing.get());
-        reviewRepository.flush(); // load-bearing: recalculate() below must not see the deleted row
+        reviewRepository.flush();
         recalculate(cafeId);
         return true;
     }

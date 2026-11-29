@@ -29,8 +29,7 @@ public class FavoriteController {
         String email = (String) session.getAttribute("userEmail");
         if (email == null) return ResponseEntity.status(401).body("Error: Not logged in");
 
-        // Prevent junk favorites on non-existent cafes
-        if (!cafeRepository.existsByIdAndIsVerifiedTrue(cafeId)) {   // was existsById(cafeId)
+        if (!cafeRepository.existsByIdAndIsVerifiedTrue(cafeId)) {
             return ResponseEntity.status(404).body(Map.of("error", "Cafe not found"));
         }
 

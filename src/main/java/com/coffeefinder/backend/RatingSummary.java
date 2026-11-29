@@ -3,8 +3,6 @@ package com.coffeefinder.backend;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-
-/** Average, total and 5-to-1 star distribution, calculated from real review ratings only. */
 public record RatingSummary(double average, int total, Map<Integer, Integer> distribution) {
 
     public static RatingSummary fromRatings(List<Integer> ratings) {
@@ -18,7 +16,7 @@ public record RatingSummary(double average, int total, Map<Integer, Integer> dis
             sum += r;
             total++;
         }
-        double average = total == 0 ? 0.0 : Math.round(sum * 10.0 / total) / 10.0; // one decimal
+        double average = total == 0 ? 0.0 : Math.round(sum * 10.0 / total) / 10.0;
         return new RatingSummary(average, total, dist);
     }
 }

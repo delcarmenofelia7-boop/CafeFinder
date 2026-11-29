@@ -34,10 +34,10 @@ public class CafeDataInitializer implements CommandLineRunner {
             System.out.println("Seeded admin user.");
         }
 
-        if (userRepository.findByEmail("customer@example.com").isEmpty()) {
+        if (userRepository.findByEmail("customer@email.com").isEmpty()) {
             userRepository.save(new User(
                 "Customer User",
-                "customer@example.com",
+                "customer@email.com",
                 passwordEncoder.encode(System.getenv().getOrDefault("CUSTOMER_PASSWORD", "customer123")),
                 "CUSTOMER"
             ));
@@ -81,14 +81,12 @@ public class CafeDataInitializer implements CommandLineRunner {
             "https://images.unsplash.com/photo-1445116572660-236099ec97a0?w=400&q=80",
             rating, true, reviews, about);
         c.address = address;
-        c.phone = phone;               // null when unknown
-        c.openingHours = openingHours; // closing time as seen on Google Maps
+        c.phone = phone;
+        c.openingHours = openingHours;
         c.isVerified = true;
         return c;
     }
 
-    // NEW: real cafes in Panabo
-    // (name, hasWifi, hasOutlet, lat, lon, rating, reviews, about, address, phone, openingHours)
     private List<Cafe> panaboCafes() {
         return List.of(
             makeCafe("1998 Cafe", true, true, 7.30381, 125.67844, 3.0, 4,

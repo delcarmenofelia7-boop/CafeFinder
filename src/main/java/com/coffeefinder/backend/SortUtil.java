@@ -4,11 +4,6 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Random;
 
-/**
- * Generic Quick Sort (random pivot, same partition scheme as your slides).
- * Use comparators that never return 0 for two different items (add an id tie-breaker),
- * because many equal keys slow Quick Sort down.
- */
 public final class SortUtil {
 
     private static final Random RANDOM = new Random();

@@ -1,6 +1,7 @@
 package com.coffeefinder.backend;
 
 import com.fasterxml.jackson.annotation.JsonProperty; // <--- Import changed
+
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
@@ -13,9 +14,6 @@ public class User {
     public String email;
     public String name;
 
-    // Change from @JsonIgnore to @JsonProperty(access = WRITE_ONLY)
-    // This allows the browser to send the password TO Java, 
-    // but prevents Java from sending the hash BACK to the browser.
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     public String password;
 

@@ -42,8 +42,7 @@ public class Cafe {
     public String phone;
     public String category = "Coffee Shop";
     public String openingHours;
-
-    // Admin-managed owner details (there is no owner login anymore)
+    
     public String ownerName;
     public String ownerEmail;
     public boolean isVerified = false;

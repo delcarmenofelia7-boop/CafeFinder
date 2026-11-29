@@ -600,6 +600,9 @@
         <div class="brand-text"><h1>Cafe Finder</h1><p>Discover your perfect workspace.</p></div>
       </div>
                     <div class="header-actions" id="headerActionsContainer" style="display: flex; gap: 6px; align-items: center;">
+                <button class="btn-add-icon" onclick="toggleCustomerProfile()" title="My Profile" style="display: grid; place-items: center; background: var(--surface); border: 1px solid var(--border);">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="var(--espresso)"><path d="M12,4A4,4 0 0,1 16,8A4,4 0 0,1 12,12A4,4 0 0,1 8,8A4,4 0 0,1 12,4M12,14C16.42,14 20,15.79 20,18V20H4V18C4,15.79 7.58,14 12,14Z"/></svg>
+                </button>
                 <a href="admin.html" id="adminBtn" class="btn-add-icon" title="Admin Dashboard" style="display: none; place-items: center; text-decoration: none; background: var(--caramel-soft); color: var(--caramel); border-color: var(--caramel-glow);">
                     <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M12,4A4,4 0 0,1 16,8A4,4 0 0,1 12,12A4,4 0 0,1 8,8A4,4 0 0,1 12,4M12,14C16.42,14 20,15.79 20,18V20H4V18C4,15.79 7.58,14 12,14Z"/></svg>
                 </a>
@@ -672,6 +675,20 @@
     <div id="dpTop"></div>
     <div class="dp-body" id="dpMenu"></div>
 <div class="dp-body" id="dpReviews"></div>
+  </div>
+    <div id="customerProfilePanel" style="position: fixed; top: 0; bottom: 0; left: var(--sidebar-w); width: 350px; max-width: 100%; background: var(--surface); border-right: 1px solid var(--border); box-shadow: var(--sh-md); z-index: 1500; overflow-y: auto; transform: translateX(-16px); opacity: 0; pointer-events: none; transition: 0.3s;">
+    <div style="padding: 20px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border);">
+        <h2 style="font-family: var(--font-sans); font-size: 18px;">My Profile</h2>
+        <button onclick="toggleCustomerProfile()" style="border: none; background: none; font-size: 24px; color: var(--muted); cursor: pointer;">&times;</button>
+    </div>
+    <div style="padding: 20px;">
+        <h3 style="font-size: 14px; text-transform: uppercase; color: var(--muted); margin-bottom: 10px;">Recent Searches</h3>
+        <div id="recentSearchesList" style="margin-bottom: 24px; display: flex; flex-wrap: wrap; gap: 8px;"></div>
+        <h3 style="font-size: 14px; text-transform: uppercase; color: var(--muted); margin-bottom: 10px;">Recently Viewed</h3>
+        <div id="recentlyViewedList" style="margin-bottom: 24px;"></div>
+        <h3 style="font-size: 14px; text-transform: uppercase; color: var(--muted); margin-bottom: 10px;">My Favorites</h3>
+        <div id="customerFavoritesList"></div>
+    </div>
   </div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -1093,6 +1110,7 @@ function updateFavoriteButtons(cafeId) {
     }
 
     function selectCafe(id) {
+      addRecentlyViewed(id);
       if (activeCafeId !== null) {
         cafeMarkers[activeCafeId]?.setIcon(cafeIcon(false));
         document.getElementById(`card-${activeCafeId}`)?.classList.remove('selected');
@@ -1116,12 +1134,12 @@ function updateFavoriteButtons(cafeId) {
   if (window.innerWidth <= 768) closeDetails();
 }
 
-
-   let searchTimeout;
+let searchTimeout;
 function searchCafe() {
   clearTimeout(searchTimeout);
   searchTimeout = setTimeout(async () => {
     const query = document.getElementById('searchInput').value.trim();
+    if(query) addRecentSearch(query);
     if (!query) { applyFilters(); return; }
     try {
       const res = await fetch(`${API_BASE}/api/search?name=${encodeURIComponent(query)}`);
@@ -1772,7 +1790,7 @@ function simulateNav() {
           document.getElementById('authScreen').style.display = 'none';
           
           const meData = await res.json();
-          console.log("Ang role ng naka-login ay:", meData); 
+          console.log("The role of the logged-in user is:", meData);
 
           if (meData && meData.role && meData.role.toUpperCase().includes('ADMIN')) {
             const adminBtn = document.getElementById('adminBtn');
@@ -1791,6 +1809,75 @@ function simulateNav() {
         document.getElementById('authScreen').style.display = 'flex';
       }
     });
+
+    let recentSearches = JSON.parse(localStorage.getItem('cf_recentSearches')) || [];
+    let recentlyViewed = JSON.parse(localStorage.getItem('cf_recentlyViewed')) || [];
+
+    function toggleCustomerProfile() {
+        const panel = document.getElementById('customerProfilePanel');
+        if (panel.style.opacity === '1') {
+            panel.style.transform = 'translateX(-16px)';
+            panel.style.opacity = '0';
+            panel.style.pointerEvents = 'none';
+        } else {
+            panel.style.transform = 'none';
+            panel.style.opacity = '1';
+            panel.style.pointerEvents = 'auto';
+            renderCustomerProfile();
+        }
+    }
+
+    function addRecentSearch(query) {
+        if (!query || recentSearches.includes(query)) return;
+        recentSearches.unshift(query);
+        recentSearches = recentSearches.slice(0, 5);
+        localStorage.setItem('cf_recentSearches', JSON.stringify(recentSearches));
+    }
+
+    function addRecentlyViewed(cafeId) {
+        if (!cafeId || recentlyViewed.includes(cafeId)) return;
+        recentlyViewed.unshift(cafeId);
+        recentlyViewed = recentlyViewed.slice(0, 5);
+        localStorage.setItem('cf_recentlyViewed', JSON.stringify(recentlyViewed));
+    }
+
+    function renderCustomerProfile() {
+        const searchContainer = document.getElementById('recentSearchesList');
+        if (recentSearches.length === 0) {
+            searchContainer.innerHTML = '<span style="font-size: 13px; color: var(--muted);">No recent searches.</span>';
+        } else {
+            searchContainer.innerHTML = recentSearches.map(s => `
+                <span style="background: var(--cream); border: 1px solid var(--border); padding: 4px 10px; border-radius: 999px; font-size: 12px; cursor: pointer;" onclick="document.getElementById('searchInput').value='${s}'; searchCafe(); toggleCustomerProfile();">${s}</span>
+            `).join('');
+        }
+
+        const viewedContainer = document.getElementById('recentlyViewedList');
+        const viewedCafes = recentlyViewed.map(id => cafeCache[id]).filter(Boolean);
+        if (viewedCafes.length === 0) {
+            viewedContainer.innerHTML = '<span style="font-size: 13px; color: var(--muted);">No recently viewed cafes.</span>';
+        } else {
+            viewedContainer.innerHTML = viewedCafes.map(c => `
+                <div style="padding: 10px; border: 1px solid var(--border); border-radius: 8px; margin-bottom: 8px; cursor: pointer; display: flex; gap: 10px; align-items: center;" onclick="selectCafe(${c.id}); toggleCustomerProfile();">
+                    <img src="${esc(c.imageUrl || PLACEHOLDER)}" style="width: 40px; height: 40px; border-radius: 6px; object-fit: cover;">
+                    <div style="font-size: 13px; font-weight: 600;">${esc(c.name)}</div>
+                </div>
+            `).join('');
+        }
+
+        const favContainer = document.getElementById('customerFavoritesList');
+        const favCafes = Array.from(myFavoriteIds).map(id => cafeCache[id]).filter(Boolean);
+        if (favCafes.length === 0) {
+            favContainer.innerHTML = '<span style="font-size: 13px; color: var(--muted);">No favorites yet.</span>';
+        } else {
+            favContainer.innerHTML = favCafes.map(c => `
+                <div style="padding: 10px; border: 1px solid var(--border); border-radius: 8px; margin-bottom: 8px; cursor: pointer; display: flex; gap: 10px; align-items: center;" onclick="selectCafe(${c.id}); toggleCustomerProfile();">
+                    <img src="${esc(c.imageUrl || PLACEHOLDER)}" style="width: 40px; height: 40px; border-radius: 6px; object-fit: cover;">
+                    <div style="font-size: 13px; font-weight: 600;">${esc(c.name)}</div>
+                </div>
+            `).join('');
+        }
+    }
+
   </script>
 </body>
 </html>

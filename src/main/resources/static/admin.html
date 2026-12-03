@@ -273,8 +273,7 @@
                 <div class="form-group">
                     <label>Cover Image</label>
                     <label class="file-upload">
-                        <input type="file" accept="image/*" onchange="document.getElementById('fileName').innerText = this.files[0].name">
-                        <svg width="24" height="24" viewBox="0 0 24 24" fill="var(--muted)"><path d="M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z"/></svg>
+                        <input type="file" accept="image/*" id="newCafeImage" onchange="document.getElementById('fileName').innerText = this.files[0].name">                            <svg width="24" height="24" viewBox="0 0 24 24" fill="var(--muted)"><path d="M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z"/></svg>
                         <p id="fileName">Click to upload cafe image</p>
                     </label>
                 </div>
@@ -428,6 +427,7 @@
             if (!cafe) return;
 
             mockPending = mockPending.filter(c => c.id !== id);
+            localStorage.setItem('pendingCafes', JSON.stringify(mockPending));
             
             let approvedCafes = JSON.parse(localStorage.getItem('approvedCafes')) || [];
             approvedCafes.push({
@@ -435,14 +435,13 @@
                 name: cafe.name,
                 lat: cafe.lat,
                 lon: cafe.lng,
-                rating: 0,
+                imageUrl: cafe.imageUrl,
                 reviewCount: 0,
                 about: "Newly added cafe approved by admin.",
-                isOpen: cafe.isOpen,
-                hasWifi: cafe.hasWifi,
-                hasOutlet: cafe.hasOutlet,
-                hasAC: cafe.hasAC,
-                isStudyFriendly: cafe.hasWifi && cafe.hasOutlet
+                isOpen: true,
+                hasWifi: true,
+                hasOutlet: true,
+                isStudyFriendly: true
             });
             localStorage.setItem('approvedCafes', JSON.stringify(approvedCafes));
 
@@ -483,38 +482,40 @@
             document.querySelectorAll('.checkbox-group input').forEach(cb => cb.checked = false);
         }
 
-        function saveCafe() {
+                function saveCafe() {
             const name = document.getElementById('newCafeName').value;
             const email = document.getElementById('newCafeEmail').value;
             const lat = document.getElementById('newCafeLat').value;
             const lng = document.getElementById('newCafeLng').value;
-            
-            const hasWifi = document.getElementById('amenityWifi').checked;
-            const hasOutlet = document.getElementById('amenityOutlet').checked;
-            const hasAC = document.getElementById('amenityAC').checked;
-            const isOpen = document.getElementById('amenityOpen').checked;
+            const imageFile = document.getElementById('newCafeImage').files[0];
 
             if (!name || !email || !lat || !lng) {
                 alert("Please fill in Name, Email, Latitude, and Longitude.");
                 return;
             }
 
-            mockPending.push({ 
-                id: Date.now(), 
-                name: name, 
-                email: email, 
-                location: "Panabo City", 
-                lat: parseFloat(lat), 
-                lng: parseFloat(lng),
-                hasWifi: hasWifi,
-                hasOutlet: hasOutlet,
-                hasAC: hasAC,
-                isOpen: isOpen
-            });
-            
-            renderDashboard();
-            closeModal();
-            alert(`Success! ${name} is now in Pending Approvals.`);
+            const saveToPending = (base64Image) => {
+                mockPending.push({ 
+                    id: Date.now(), 
+                    name: name, 
+                    email: email, 
+                    location: "Panabo City", 
+                    lat: parseFloat(lat), 
+                    lng: parseFloat(lng),
+                    imageUrl: base64Image
+                });
+                renderDashboard();
+                closeModal();
+                alert(`Success! ${name} is now in Pending Approvals.`);
+            };
+
+            if (imageFile) {
+                const reader = new FileReader();
+                reader.onloadend = () => saveToPending(reader.result);
+                reader.readAsDataURL(imageFile);
+            } else {
+                saveToPending('');
+            }
         }
 
         document.addEventListener('DOMContentLoaded', () => {

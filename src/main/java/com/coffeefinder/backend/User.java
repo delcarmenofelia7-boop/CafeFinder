@@ -11,6 +11,7 @@ import jakarta.persistence.Table;
 public class User {
 
     @Id
+    
     public String email;
     public String name;
 

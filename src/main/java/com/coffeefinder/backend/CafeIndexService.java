@@ -2,10 +2,7 @@ package com.coffeefinder.backend;
 
 import org.springframework.stereotype.Service;
 
-/**
- * Holds the BST index of APPROVED cafes by name. Rebuilt and swapped in whole
- * whenever verified cafe data changes, so readers never see a half-updated tree.
- */
+
 @Service
 public class CafeIndexService {
 
@@ -28,7 +25,6 @@ public class CafeIndexService {
     }
 
     public synchronized void rebuild() {
-        // Only approved cafes are visible to customers via /api/search and /api/cafe
         index = CafeBST.buildBalanced(cafeRepository.findByIsVerifiedTrue());
     }
 }

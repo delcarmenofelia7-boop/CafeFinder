@@ -23,7 +23,7 @@ public class Cafe {
     public double lon;
 
     @Transient
-    public double distance; // Haversine distance, never saved
+    public double distance;
 
     public boolean hasWifi;
     public boolean hasOutlet;

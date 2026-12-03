@@ -54,7 +54,6 @@ public class CoFFeController {
         }
     }
 
-    // Kept so the algorithm can be cited in the report — not used on the hot path.
     @SuppressWarnings("unused")
     private void insertionSortByDistance(List<Cafe> cafes) {
         int n = cafes.size();
@@ -68,8 +67,6 @@ public class CoFFeController {
             cafes.set(j + 1, key);
         }
     }
-
-    // --- CAFE ENDPOINTS (public: verified only) ---
 
     @GetMapping("/cafes")
     public ResponseEntity<?> getNearbyCafes(@RequestParam double lat,
@@ -129,7 +126,7 @@ public class CoFFeController {
 
         List<Cafe> results = new ArrayList<>();
         for (Cafe c : candidates) {
-            if (!c.isVerified) continue;                  // exclude unapproved
+            if (!c.isVerified) continue;
             c.distance = DistanceUtil.haversineKm(latitude, longitude, c.lat, c.lon);
             if (c.distance <= radius) results.add(c);
         }
@@ -170,7 +167,7 @@ public class CoFFeController {
 
     @GetMapping("/cafe")
     public ResponseEntity<Cafe> getCafeByName(@RequestParam String name) {
-        Cafe found = index().search(name);          // BST holds verified-only
+        Cafe found = index().search(name);
         if (found == null) return ResponseEntity.notFound().build();
         return ResponseEntity.ok(found);
     }
@@ -210,9 +207,8 @@ public class CoFFeController {
 
         newCafe.id = null;
         newCafe.name = newCafe.name.trim();
-        // Never trust the client for these two fields
         newCafe.ownerEmail = email;
-        newCafe.isVerified = "ADMIN".equals(role);  // admins auto-approve; owners go to pending
+        newCafe.isVerified = "ADMIN".equals(role);
 
         if (newCafe.imageUrl == null || newCafe.imageUrl.isBlank()) newCafe.imageUrl = DEFAULT_IMAGE;
         if (newCafe.rating < 0) newCafe.rating = 0.0;
@@ -230,8 +226,6 @@ public class CoFFeController {
         return ResponseEntity.ok(msg);
     }
 
-    // --- AUTH ENDPOINTS ---
-
     @PostMapping("/register")
     public ResponseEntity<String> registerUser(@RequestBody User newUser) {
         if (newUser.name == null || newUser.email == null || newUser.password == null) {
@@ -241,7 +235,6 @@ public class CoFFeController {
             return ResponseEntity.status(409).body("Error: Email already exists!");
         }
         newUser.password = passwordEncoder.encode(newUser.password);
-        // Never accept a role from the client — every public signup is a customer
         newUser.role = "CUSTOMER";
         userRepository.save(newUser);
         return ResponseEntity.ok("Success: Account created!");

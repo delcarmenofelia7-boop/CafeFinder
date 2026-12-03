@@ -4,14 +4,11 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
-/**
- * Binary Search Tree of cafes, keyed by lowercase name.
- * BST rule: Left < Parent < Right.
- */
+
 public class CafeBST {
 
     private static class Node {
-        String key;     // lowercase name
+        String key;
         Cafe cafe;
         Node left, right;
 
@@ -28,7 +25,6 @@ public class CafeBST {
         return size;
     }
 
-    // ---------- INSERT ----------
     public void insert(Cafe cafe) {
         root = insert(root, cafe.name.toLowerCase(), cafe);
     }
@@ -41,11 +37,10 @@ public class CafeBST {
         int cmp = key.compareTo(node.key);
         if (cmp < 0) node.left = insert(node.left, key, cafe);
         else if (cmp > 0) node.right = insert(node.right, key, cafe);
-        else node.cafe = cafe; // same name: replace
+        else node.cafe = cafe;
         return node;
     }
 
-    // ---------- SEARCH (exact name) ----------
     public Cafe search(String name) {
         Node cur = root;
         String key = name.toLowerCase();
@@ -57,8 +52,6 @@ public class CafeBST {
         return null;
     }
 
-    // ---------- PREFIX SEARCH ----------
-    // Returns all cafes whose name starts with the prefix, in alphabetical order.
     public List<Cafe> searchByPrefix(String prefix) {
         List<Cafe> results = new ArrayList<>();
         collectPrefix(root, prefix.toLowerCase(), results);
@@ -74,7 +67,6 @@ public class CafeBST {
         }
     }
 
-    // ---------- INORDER TRAVERSAL (alphabetical) ----------
     public List<Cafe> inorder() {
         List<Cafe> out = new ArrayList<>();
         inorder(root, out);
@@ -88,7 +80,6 @@ public class CafeBST {
         inorder(node.right, out);
     }
 
-    // ---------- HEIGHT (to show balance in your report) ----------
     public int height() {
         return height(root);
     }
@@ -98,10 +89,6 @@ public class CafeBST {
         return 1 + Math.max(height(node.left), height(node.right));
     }
 
-    // ---------- BUILD A BALANCED TREE ----------
-    // findAll() often returns rows ordered by primary key (the name), and inserting
-    // sorted data makes a skewed tree with O(n) operations. To avoid that, sort
-    // first, then insert the middle item before the halves.
     public static CafeBST buildBalanced(List<Cafe> cafes) {
         List<Cafe> sorted = new ArrayList<>(cafes);
         sorted.sort(Comparator.comparing(c -> c.name.toLowerCase()));

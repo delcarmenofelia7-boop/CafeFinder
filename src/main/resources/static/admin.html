@@ -363,16 +363,16 @@
         }
 
         function renderDashboard() {
-            document.getElementById('top-rated-container').innerHTML = mockTopRated.map(c => `
+            document.getElementById('top-rated-container').innerHTML = mockTopRated.map((c, index) => `
                 <div class="stat-card">
-                    <h3>${c.name}</h3>
+                    <h3><span style="color:var(--caramel); font-size:14px; margin-right:5px;">#${index + 1}</span> ${c.name}</h3>
                     <p style="color:var(--caramel); font-weight:700;">★ ${c.rating.toFixed(1)} / 5.0</p>
                 </div>
             `).join('');
 
-            document.getElementById('nearest-container').innerHTML = mockTop10Nearest.map(c => `
+            document.getElementById('nearest-container').innerHTML = mockTop10Nearest.map((c, index) => `
                 <div class="stat-card">
-                    <h3>${c.name}</h3>
+                    <h3><span style="color:var(--caramel); font-size:14px; margin-right:5px;">#${index + 1}</span> ${c.name}</h3>
                     <p>📍 ${c.dist} away</p>
                 </div>
             `).join('');
@@ -394,12 +394,12 @@
                     </tr>
                 `).join('');
             }
-
+            
             const allCafesTbody = document.getElementById('all-cafes-table-body');
             if (allCafesTbody) {
-                allCafesTbody.innerHTML = mockListofCafes.map(c => `
+                allCafesTbody.innerHTML = mockListofCafes.map((c, index) => `
                     <tr>
-                        <td><b>${c.name}</b></td>
+                        <td><b>#${index + 1}</b> ${c.name}</td>
                         <td style="color:var(--caramel); font-weight:700;">★ ${c.rating.toFixed(1)}</td>
                         <td><span class="badge user">Active</span></td>
                     </tr>
@@ -424,9 +424,30 @@
         }
 
         function approveCafe(id) {
+            const cafe = mockPending.find(c => c.id === id);
+            if (!cafe) return;
+
             mockPending = mockPending.filter(c => c.id !== id);
+            
+            let approvedCafes = JSON.parse(localStorage.getItem('approvedCafes')) || [];
+            approvedCafes.push({
+                id: Date.now(),
+                name: cafe.name,
+                lat: cafe.lat,
+                lon: cafe.lng,
+                rating: 0,
+                reviewCount: 0,
+                about: "Newly added cafe approved by admin.",
+                isOpen: cafe.isOpen,
+                hasWifi: cafe.hasWifi,
+                hasOutlet: cafe.hasOutlet,
+                hasAC: cafe.hasAC,
+                isStudyFriendly: cafe.hasWifi && cafe.hasOutlet
+            });
+            localStorage.setItem('approvedCafes', JSON.stringify(approvedCafes));
+
             renderDashboard();
-            alert("Cafe Approved and moved to live database!");
+            alert(`Approved! ${cafe.name} will now appear on the map.`);
         }
 
         function rejectCafe(id) {
@@ -467,16 +488,33 @@
             const email = document.getElementById('newCafeEmail').value;
             const lat = document.getElementById('newCafeLat').value;
             const lng = document.getElementById('newCafeLng').value;
+            
+            const hasWifi = document.getElementById('amenityWifi').checked;
+            const hasOutlet = document.getElementById('amenityOutlet').checked;
+            const hasAC = document.getElementById('amenityAC').checked;
+            const isOpen = document.getElementById('amenityOpen').checked;
 
             if (!name || !email || !lat || !lng) {
                 alert("Please fill in Name, Email, Latitude, and Longitude.");
                 return;
             }
 
-            mockPending.push({ id: Date.now(), name: name, email: email, location: "Panabo City", lat: lat, lng: lng });
+            mockPending.push({ 
+                id: Date.now(), 
+                name: name, 
+                email: email, 
+                location: "Panabo City", 
+                lat: parseFloat(lat), 
+                lng: parseFloat(lng),
+                hasWifi: hasWifi,
+                hasOutlet: hasOutlet,
+                hasAC: hasAC,
+                isOpen: isOpen
+            });
+            
             renderDashboard();
             closeModal();
-            alert(`Success! ${name} has been submitted for approval.`);
+            alert(`Success! ${name} is now in Pending Approvals.`);
         }
 
         document.addEventListener('DOMContentLoaded', () => {

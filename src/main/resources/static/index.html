@@ -768,26 +768,28 @@
       else showToast("Please enable location tracking first.", true);
     }
 
-    async function fetchCafes() {
-      if (hasFix) { lastFetchLat = currentUserLat; lastFetchLon = currentUserLon; }
-      try {
-        const res = await fetch(`${API_BASE}/api/cafes?lat=${currentUserLat}&lon=${currentUserLon}&sortBy=${currentSort}`);
-        if (!res.ok) throw new Error("Server error");
-        const cafes = await res.json();
-        if (Array.isArray(cafes)) {
-          allCafesData = cafes; 
-          applyFilters();
-        } else {
-          allCafesData = [];
-          applyFilters();
+        async function fetchCafes() {
+            if (hasFix) { lastFetchLat = currentUserLat; lastFetchLon = currentUserLon; }
+            try {
+                const res = await fetch(`${API_BASE}/api/cafes?lat=${currentUserLat}&lon=${currentUserLon}&sortBy=${currentSort}`);
+                if (!res.ok) throw new Error("Server error");
+                
+                let cafes = await res.json();
+                if (!Array.isArray(cafes)) cafes = [];
+
+                const localApproved = JSON.parse(localStorage.getItem('approvedCafes')) || [];
+                
+                allCafesData = [...cafes, ...localApproved];
+                applyFilters();
+
+            } catch (err) { 
+                console.error(err);
+                const localApproved = JSON.parse(localStorage.getItem('approvedCafes')) || [];
+                allCafesData = localApproved;
+                applyFilters();
+                if(localApproved.length === 0) showToast("Failed to load cafes. Check if backend is running.", true); 
+            }
         }
-      } catch (err) { 
-        console.error(err);
-        allCafesData = [];
-        applyFilters();
-        showToast("Failed to load cafes. Check if backend is running.", true); 
-      }
-    }
 
     function applyFilters() {
       let filtered = allCafesData;
